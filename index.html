@@ -1335,8 +1335,10 @@ input:focus,select:focus{outline:none;border-color:var(--accent)!important;box-s
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
       <button class="util-btn" onclick="clearAllTransactions()">🗑 Borrar todos</button>
       <button class="util-btn" onclick="exportData()">⬇ Exportar .json</button>
-      <button class="util-btn" onclick="document.getElementById('import-input').click()">⬆ Importar</button>
+      <button class="util-btn" onclick="document.getElementById('import-input').click()">⬆ Importar (reemplaza)</button>
       <input type="file" id="import-input" accept=".json" style="display:none;" onchange="importData(event)">
+      <button class="util-btn" style="border-color:var(--accent);color:var(--accent);" onclick="document.getElementById('merge-input').click()">＋ Importar movimientos</button>
+      <input type="file" id="merge-input" accept=".json" style="display:none;" onchange="mergeData(event)">
     </div>
     <p class="small-note">Protocolo X, Home Smart Perú y Aesthetics Club van en libro aparte.</p>
   </div>
@@ -1482,20 +1484,12 @@ input:focus,select:focus{outline:none;border-color:var(--accent)!important;box-s
             <h3 style="margin-bottom:2px;" id="workout-day-label">Entrenamiento</h3>
             <div style="font-size:11px;color:var(--ink-soft);" id="workout-warmup-note"></div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button onclick="loadTodayRoutine()" style="font-size:12px;font-weight:700;padding:6px 14px;border:none;border-radius:var(--radius-sm);background:var(--ring-move);color:#fff;cursor:pointer;">⚡ Rutina de hoy</button>
-            <select id="fit-day-select" style="font-size:12px;padding:5px 10px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--ink);" onchange="loadDayRoutine(parseInt(this.value))">
-              <option value="">Otro día...</option>
-              <option value="0">Lunes — Torso 1</option>
-              <option value="1">Martes — Piernas 1</option>
-              <option value="2">Miércoles — Torso 2</option>
-              <option value="3">Jueves — Descanso</option>
-              <option value="4">Viernes — Piernas 2</option>
-              <option value="5">Sábado — Torso Total</option>
-              <option value="6">Domingo — Descanso</option>
-            </select>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button onclick="repeatLastRoutine()" title="Cargar el ultimo bloque que entrenaste" style="font-size:11px;font-weight:700;padding:6px 12px;border-radius:var(--radius-sm);cursor:pointer;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink-soft);">↻ Repetir último</button>
+            <button onclick="clearRoutine()" title="Quitar el bloque de este dia" style="font-size:11px;font-weight:700;padding:6px 12px;border-radius:var(--radius-sm);cursor:pointer;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink-soft);">✕ Limpiar</button>
           </div>
         </div>
+        <div id="routine-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"></div>
         <div id="workout-warmup-list" style="margin-bottom:8px;"></div>
         <div id="exercise-list"></div>
         <div class="add-form">
@@ -2142,6 +2136,7 @@ async function onLoginSuccess(){
   document.getElementById("auth-overlay").classList.add("hidden");
   setSyncBadge("saving","Cargando...");
   await loadCloudState();
+  if(applyPatches()){ try{ await pushCloudState(); }catch(e){} }
   renderWeekNav();
   renderAll();
   setTimeout(initGCal,900);
@@ -2217,7 +2212,7 @@ async function pushCloudState(){
     setSyncBadge("offline","Sin conexión — guardado local");
   }
 }
-const defaultCats=["Retiro","Vivienda","Comida","Salud","Transporte","Gym","Protocolo X","Educación","Ocio","Otro"];
+const defaultCats=["Retiro","Vivienda","Alimentos","Salud","Transporte","Gym","Protocolo X","Educación","Ocio","Novia","Regalos","Vestimenta","Inversión negocio","Inversión personal","No justificado","Otro"];
 
 /* ===== FOOD DATABASE (Tablas Peruanas INS/CENAN + MyFitnessPal verificado) ===== */
 /* Valores por 100g. Fuente: Tablas Peruanas de Composición de Alimentos CENAN 2017,
@@ -2427,6 +2422,37 @@ const PULL_ROUTINE=YANG_ROUTINES[2].exercises;
 const LEGS_ROUTINE=YANG_ROUTINES[1].exercises;
 const ARMS_ROUTINE=YANG_ROUTINES[5].exercises;
 
+/* ===== BIBLIOTECA DE RUTINAS — libre, sin dia fijo ===== */
+const ROUTINE_LIB = {
+  pecho:    {key:"pecho",    icon:"\u{1F534}", label:"Pecho + Hombros",      group:"torso",   src:0},
+  espalda:  {key:"espalda",  icon:"\u{1F7E1}", label:"Espalda + Brazos",     group:"torso",   src:2},
+  torso:    {key:"torso",    icon:"\u{1F7E3}", label:"Torso Total",          group:"torso",   src:5},
+  cuad:     {key:"cuad",     icon:"\u{1F7E0}", label:"Piernas \u2014 Cu\u00e1driceps", group:"piernas", src:1},
+  post:     {key:"post",     icon:"\u{1F535}", label:"Piernas \u2014 Posterior",  group:"piernas", src:4},
+  brazos:   {key:"brazos",   icon:"\u{1F7E4}", label:"Brazos + Hombro",      group:"torso",
+    warmup:["Rotaci\u00f3n manguito rotador 1x20","Rotaci\u00f3n manguito elevada 1x20"],
+    cardioNote:"Bloque corto \u2014 ideal cuando tienes poco tiempo",
+    exercises:[
+      {name:"Curl mart\u00edllo predicador / mancuerna",sets:"3x",kcal:50,done:false},
+      {name:"Curl b\u00edcep m\u00e1quina predicador",sets:"2x",kcal:40,done:false},
+      {name:"Extensiones tr\u00edcep tras nuca polea",sets:"3x",kcal:45,done:false},
+      {name:"Extensiones tr\u00edcep unilateral polea",sets:"2x",kcal:40,done:false},
+      {name:"Laterales en m\u00e1quina",sets:"3x",kcal:45,done:false},
+      {name:"Hombro posterior en polea",sets:"2x",kcal:35,done:false},
+      {name:"Curl mu\u00f1eca mancuerna banco sentado",sets:"2x",kcal:20,done:false},
+    ], posing:true},
+  cardio:   {key:"cardio",   icon:"\u{1F7E2}", label:"Cardio + Abdomen",     group:"otro",    src:3},
+  descanso: {key:"descanso", icon:"\u26AA", label:"Descanso",             group:"otro",    src:6},
+};
+// Hidratar las que vienen del split original
+Object.values(ROUTINE_LIB).forEach(r=>{
+  if(r.src!==undefined && YANG_ROUTINES[r.src]){
+    const s=YANG_ROUTINES[r.src];
+    r.warmup=s.warmup; r.exercises=s.exercises; r.cardioNote=s.cardioNote; r.posing=s.posing;
+  }
+});
+const ROUTINE_ORDER=["pecho","espalda","torso","cuad","post","brazos","cardio","descanso"];
+
 const defaultState={
   transactions:[
     {date:"2026-06-01",desc:"Retiro personal",cat:"Retiro",type:"income",amount:1500},
@@ -2435,8 +2461,8 @@ const defaultState={
     {date:"2026-06-05",desc:"Gimnasio",cat:"Gym",type:"expense",amount:120},
   ],
   debts:[
-    {name:"Tarjeta de crédito",type:"Tarjeta",balance:1200,payment:150,day:15,rate:"45%"},
-    {name:"Préstamo personal",type:"Préstamo",balance:2400,payment:300,day:5,rate:"22%"},
+    {name:"TC Interbank",type:"Tarjeta",balance:0,payment:0,day:15,rate:"45%"},
+    {name:'TC BBVA "mamá"',type:"Tarjeta",balance:0,payment:0,day:5,rate:"40%"},
   ],
   habits:[
     {id:"gym",name:"Gym",cls:"c0"},
@@ -2464,6 +2490,70 @@ const defaultState={
 };
 
 let state=loadState();
+
+/* ===== PARCHE BBVA dic-2026: carga los movimientos reales una sola vez ===== */
+const BBVA_PATCH_ID="bbva_dic2026_v1";
+const BBVA_TX=[
+    {date:"2026-11-24",desc:"Frutix Jockey 02",cat:"Novia",type:"expense",amount:37.00,scope:"personal",src:"BBVA"},
+    {date:"2026-11-26",desc:"Jugueria La Lucuma",cat:"Novia",type:"expense",amount:15.00,scope:"personal",src:"BBVA"},
+    {date:"2026-11-27",desc:"Barbae Lima",cat:"Alimentos",type:"expense",amount:60.00,scope:"personal",src:"BBVA"},
+    {date:"2026-11-27",desc:"Yopo Jockey Plaza",cat:"Alimentos",type:"expense",amount:72.00,scope:"personal",src:"BBVA"},
+    {date:"2026-11-27",desc:"Grifos Espinoza",cat:"Ocio",type:"expense",amount:60.90,scope:"personal",src:"BBVA"},
+    {date:"2026-11-27",desc:"Falabella Jockey Plaza",cat:"Ocio",type:"expense",amount:20.00,scope:"personal",src:"BBVA"},
+    {date:"2026-11-27",desc:"Ripley Jockey 1",cat:"Ocio",type:"expense",amount:249.88,scope:"personal",src:"BBVA"},
+    {date:"2026-11-28",desc:"Coolbox K63 — monitor",cat:"Inversión negocio",type:"expense",amount:549.80,scope:"personal",src:"BBVA"},
+    {date:"2026-11-28",desc:"Rappi Perú",cat:"Alimentos",type:"expense",amount:72.31,scope:"personal",src:"BBVA"},
+    {date:"2026-11-29",desc:"Coolbox H01 — audifonos",cat:"Gym",type:"expense",amount:279.90,scope:"personal",src:"BBVA"},
+    {date:"2026-11-29",desc:"Premium Outlet — ropa",cat:"Vestimenta",type:"expense",amount:454.44,scope:"personal",src:"BBVA"},
+    {date:"2026-11-29",desc:"Vivanda Monterrico — carnes",cat:"Regalos",type:"expense",amount:186.13,scope:"personal",src:"BBVA"},
+    {date:"2026-11-29",desc:"Rappi Perú",cat:"Alimentos",type:"expense",amount:112.02,scope:"personal",src:"BBVA"},
+    {date:"2026-11-30",desc:"Ohlima Coffee Shop",cat:"Alimentos",type:"expense",amount:2.50,scope:"personal",src:"BBVA"},
+    {date:"2026-12-01",desc:"MRCRMTAP 6012",cat:"No justificado",type:"expense",amount:235.00,scope:"personal",src:"BBVA"},
+    {date:"2026-12-01",desc:"MRCRMTAP 6012",cat:"No justificado",type:"expense",amount:150.00,scope:"personal",src:"BBVA"},
+    {date:"2026-11-28",desc:"MRCRMTAP 6012 ($103.21 @3.80)",cat:"No justificado",type:"expense",amount:392.20,scope:"personal",src:"BBVA"},
+    {date:"2026-11-29",desc:"MRCRMTAP 6012 ($103.21 @3.80)",cat:"No justificado",type:"expense",amount:392.20,scope:"personal",src:"BBVA"},
+    {date:"2026-11-30",desc:"Compra cripto ($89.00 @3.80)",cat:"Ocio",type:"expense",amount:338.20,scope:"personal",src:"BBVA"},
+    {date:"2026-12-01",desc:"Cargos en dólares sin detalle ($179.35 @3.80)",cat:"No justificado",type:"expense",amount:681.53,scope:"personal",src:"BBVA"},
+    {date:"2026-12-01",desc:"Intereses / membresia por confirmar",cat:"No justificado",type:"expense",amount:225.19,scope:"personal",src:"BBVA"}
+];
+function applyPatches(){
+  if(!state)return false;
+  if(!state._patches)state._patches=[];
+  if(state._patches.indexOf(BBVA_PATCH_ID)>-1)return false;
+
+  // 1. fuera los movimientos de ejemplo
+  const SAMPLES=[["2026-06-01","Retiro personal"],["2026-06-02","Alquiler"],["2026-06-03","Supermercado"],["2026-06-05","Gimnasio"]];
+  state.transactions=(state.transactions||[]).filter(t=>!SAMPLES.some(s=>t.date===s[0]&&t.desc===s[1]));
+
+  // 2. categorias que faltan
+  if(!state.categories)state.categories=defaultCats.slice();
+  ["Novia","Regalos","Vestimenta","Inversi\u00f3n negocio","No justificado","Ocio","Alimentos","Gym"].forEach(c=>{
+    if(state.categories.indexOf(c)<0)state.categories.push(c);
+  });
+
+  // 3. movimientos (sin duplicar)
+  const key=t=>t.date+"|"+t.desc+"|"+Number(t.amount).toFixed(2);
+  const seen={};(state.transactions||[]).forEach(t=>{seen[key(t)]=true;});
+  BBVA_TX.forEach(t=>{if(!seen[key(t)]){state.transactions.push({...t});seen[key(t)]=true;}});
+  state.transactions.sort((a,b)=>a.date<b.date?1:-1);
+
+  // 4. saldo real de la tarjeta de mama + vencimiento 10
+  state.debts=[
+    {name:"TC Interbank",type:"Tarjeta",balance:0,payment:0,day:15,rate:"45%"},
+    {name:'TC BBVA "mam\u00e1"',type:"Tarjeta",balance:4586.20,payment:0,day:10,rate:"40%"},
+  ];
+
+  // 5. tarjeta de mama en el mapa de cuentas
+  if(!state.accounts)state.accounts=JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+  const bb=state.accounts.find(a=>/BBVA/i.test(a.name));
+  if(bb){bb.bal=4586.20;bb.limit=5200;bb.role="Tarjeta de tu madre \u00b7 vence el 10";}
+
+  state._patches.push(BBVA_PATCH_ID);
+  saveState();
+  return true;
+}
+
+applyPatches();
 function getFitnessDay(ds){
   if(!state.fitness)state.fitness={};
   if(!state.fitness[ds])state.fitness[ds]={exercises:[],meals:[],supplements:[],water:0,cardio:[]};
@@ -2905,17 +2995,19 @@ function renderIronWeek(){
   set("iron-cal",Math.round(cal));
   set("iron-vol",exs);
 
-  // Rutina de hoy
-  const dow=TODAY.getDay(), map={1:0,2:1,3:2,4:3,5:4,6:5,0:6};
-  const r=YANG_ROUTINES[map[dow]];
-  const short=r?r.label.replace(/^[^\s]+\s/,"").split("—")[1]?.trim()||r.label:"—";
-  set("iron-today",short);
+  // Bloque de hoy: lo que elegiste, no lo que manda el calendario
+  const fdT=(state.fitness||{})[TODAY_STR], kT=fdT&&fdT.routineKey;
+  set("iron-today",(kT&&ROUTINE_LIB[kT])?ROUTINE_LIB[kT].label:"Sin elegir");
 
   const sub=document.getElementById("iron-sub");
   if(sub){
-    const falta=Math.max(0,6-sessions); // 6 días de entreno en su split
-    sub.textContent = sessions>=6 ? "Semana completa. Bien hecho."
-      : `${sessions} de 6 sesiones · faltan ${falta}`;
+    const goal=Number(state.fitWeekGoal||5);
+    const falta=Math.max(0,goal-sessions);
+    sub.textContent = sessions>=goal ? `Meta cumplida: ${sessions} de ${goal} sesiones.`
+      : `${sessions} de ${goal} sesiones · faltan ${falta}`;
+    sub.style.cursor="pointer";
+    sub.title="Click para cambiar tu meta semanal";
+    sub.onclick=()=>{const v=prompt("Cuantas sesiones de gym quieres por semana?",goal);const n=parseInt(v,10);if(n>0&&n<=7){state.fitWeekGoal=n;saveState();renderIronWeek();}};
   }
 }
 
@@ -2953,8 +3045,10 @@ const YANG_SUPP_PROTOCOL = (isTorsoDay) => [
 ];
 
 function isTorsoDay(ds){
-  const d=parseDate(ds);const dow=d.getDay(); // 0=dom,1=lun,...
-  return [1,3,6].includes(dow); // Lunes=1, Miércoles=3, Sábado=6
+  const fd=(state.fitness||{})[ds];
+  const k=fd&&fd.routineKey;
+  if(k&&ROUTINE_LIB[k])return ROUTINE_LIB[k].group==="torso";
+  return false; // sin bloque elegido: no asume dia de torso
 }
 
 function loadSuppProtocol(){
@@ -2966,22 +3060,57 @@ function loadSuppProtocol(){
   saveState();renderFitness();
 }
 
-function loadTodayRoutine(){
-  const dow=fitDate.getDay(); // 0=Dom,1=Lun,...6=Sáb
-  // Map JS day to our routine keys (Mon=0,...Sun=6)
-  const dayMap={1:0,2:1,3:2,4:3,5:4,6:5,0:6};
-  const routineDay=dayMap[dow];
-  loadDayRoutine(routineDay);
+/* ===== RUTINA LIBRE: tu eliges el bloque, el dia se adapta ===== */
+function setRoutine(key){
+  const r=ROUTINE_LIB[key];if(!r)return;
+  const ds=fitDateStr();const fd=getFitnessDay(ds);
+  const hadWork=(fd.exercises||[]).some(e=>e.done);
+  if(fd.routineKey===key){ // mismo bloque: recargar lista
+    if((fd.exercises||[]).length && !confirm("Recargar los ejercicios de "+r.label+"?\n\nSe pierde lo que ya marcaste."))return;
+  }else if(hadWork && !confirm("Ya marcaste ejercicios hechos en este dia.\n\nOK = cambiar a "+r.label+"\nCancelar = dejarlo como esta")){
+    return;
+  }
+  fd.routineKey=key;
+  fd.exercises=(r.exercises||[]).map(e=>({...e,done:false}));
+  saveState();renderFitness();
 }
 
-function loadDayRoutine(dayIdx){
-  const routine=YANG_ROUTINES[dayIdx];if(!routine)return;
+function clearRoutine(){
   const ds=fitDateStr();const fd=getFitnessDay(ds);
-  fd.exercises=routine.exercises.map(e=>({...e,done:false}));
+  if((fd.exercises||[]).length && !confirm("Quitar el bloque y los ejercicios de este dia?"))return;
+  delete fd.routineKey; fd.exercises=[];
   saveState();renderFitness();
-  // Reset select
-  const sel=document.getElementById("fit-day-select");if(sel)sel.value="";
 }
+
+function repeatLastRoutine(){
+  const ds=fitDateStr();
+  const prev=Object.keys(state.fitness||{}).filter(d=>d<ds&&state.fitness[d]&&state.fitness[d].routineKey).sort();
+  if(!prev.length){alert("Todavia no hay un bloque anterior. Elige uno abajo.");return;}
+  setRoutine(state.fitness[prev[prev.length-1]].routineKey);
+}
+
+function renderRoutineChips(){
+  const box=document.getElementById("routine-chips");if(!box)return;
+  const ds=fitDateStr();const fd=getFitnessDay(ds);const cur=fd.routineKey||null;
+  box.innerHTML="";
+  ROUTINE_ORDER.forEach(k=>{
+    const r=ROUTINE_LIB[k];if(!r)return;
+    const on=cur===k;
+    const b=document.createElement("button");
+    b.textContent=r.icon+" "+r.label;
+    b.title=on?"Bloque de hoy \u2014 click para recargar":"Entrenar "+r.label+" hoy";
+    b.style.cssText="font-size:11px;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;"
+      +"border:1px solid "+(on?"var(--ring-move)":"var(--line-strong)")+";"
+      +"background:"+(on?"var(--ring-move)":"var(--surface-2)")+";"
+      +"color:"+(on?"#fff":"var(--ink-soft)")+";";
+    b.onclick=()=>setRoutine(k);
+    box.appendChild(b);
+  });
+}
+
+/* compat */
+function loadTodayRoutine(){const ds=fitDateStr();const fd=getFitnessDay(ds);if(fd.routineKey)setRoutine(fd.routineKey);else alert("Elige un bloque abajo.");}
+function loadDayRoutine(i){const k=ROUTINE_ORDER.find(k=>ROUTINE_LIB[k].src===i);if(k)setRoutine(k);}
 
 /* Food search */
 let selectedFood=null;
@@ -3094,19 +3223,18 @@ function renderFitness(){
   document.getElementById("fit-date-label").textContent=isToday?"Hoy — "+fitDate.toLocaleDateString("es-PE",{weekday:"long",day:"numeric",month:"long"}):fitDate.toLocaleDateString("es-PE",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   document.getElementById("fit-today-btn").className=`week-nav-btn${isToday?" active":""}`;
   
-  // Auto-show today's routine label
-  const dow=fitDate.getDay();const dayMap={1:0,2:1,3:2,4:3,5:4,6:5,0:6};
-  const routineDay=dayMap[dow];const routine=YANG_ROUTINES[routineDay];
+  // Etiqueta segun el bloque que ELEGISTE para este dia (no segun el dia de la semana)
+  const routine=fd.routineKey?ROUTINE_LIB[fd.routineKey]:null;
   const lblEl=document.getElementById("workout-day-label");
   const warmupEl=document.getElementById("workout-warmup-list");
   const noteEl=document.getElementById("workout-warmup-note");
-  if(lblEl&&routine){lblEl.textContent=routine.label||"Entrenamiento";}
-  if(noteEl&&routine){noteEl.textContent=routine.cardioNote||"";}
+  if(lblEl){lblEl.textContent=routine?(routine.icon+" "+routine.label):"\u00bfQu\u00e9 entrenas hoy?";}
+  if(noteEl){noteEl.textContent=routine?(routine.cardioNote||""):"Elige un bloque. Puedes cambiarlo cuando quieras.";}
   if(warmupEl&&routine&&routine.warmup&&routine.warmup.length){
     warmupEl.innerHTML=`<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);margin-bottom:4px;">Calentamiento/Movilidad</div>`+routine.warmup.map(w=>`<div class="warmup-item">${w}</div>`).join("");
   }else if(warmupEl){warmupEl.innerHTML="";}
   
-  renderExercises(ds,fd);renderMeals(ds,fd);renderSupplements(ds,fd);renderWater(ds,fd);renderCardio(ds,fd);renderFitnessRings(ds,fd);renderMealTemplateChips();renderFitWeekStrip();renderIronWeek();
+  renderExercises(ds,fd);renderMeals(ds,fd);renderSupplements(ds,fd);renderWater(ds,fd);renderCardio(ds,fd);renderFitnessRings(ds,fd);renderMealTemplateChips();renderFitWeekStrip();renderRoutineChips();renderIronWeek();
 }
 
 /* Fitness rings */
@@ -3319,6 +3447,9 @@ function renderFinanzas(){
   ["fin-income","sum-income"].forEach(id=>document.getElementById(id).textContent=fmt(income));
   ["fin-expense","sum-expense"].forEach(id=>document.getElementById(id).textContent=fmt(expense));
   ["fin-balance","sum-balance"].forEach(id=>document.getElementById(id).textContent=fmt(bal));
+  const perLbl=(fm==="all")?" (todo)":" del mes";
+  document.querySelectorAll('[id="fin-income"]').forEach(el=>{const l=el.parentElement&&el.parentElement.querySelector(".stat-label");if(l)l.textContent="Ingresos"+perLbl;});
+  document.querySelectorAll('[id="fin-expense"]').forEach(el=>{const l=el.parentElement&&el.parentElement.querySelector(".stat-label");if(l)l.textContent="Gastos"+perLbl;});
   renderCatChart(filtered);
 }
 function renderCatChart(filtered){
@@ -3340,6 +3471,30 @@ function cancelEditTx(){editingTxIdx=null;document.getElementById("fin-submit-bt
 function removeTx(i){if(!confirm("¿Borrar?"))return;state.transactions.splice(i,1);if(editingTxIdx===i)cancelEditTx();saveState();renderFinanzas();renderMiniCal();}
 function clearAllTransactions(){if(!confirm("¿Borrar todos los movimientos?"))return;state.transactions=[];saveState();renderFinanzas();renderMiniCal();}
 function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`yangli-backup-${TODAY_STR}.json`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);}
+function mergeData(e){
+  const file=e.target.files[0]; if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const p=JSON.parse(ev.target.result);
+      let nTx=0,nCat=0;
+      if(Array.isArray(p.categories)){
+        p.categories.forEach(c=>{ if(!state.categories.includes(c)){state.categories.push(c);nCat++;} });
+      }
+      if(Array.isArray(p.transactions)){
+        p.transactions.forEach(t=>{
+          const dup=state.transactions.some(x=>x.date===t.date&&x.desc===t.desc&&Number(x.amount)===Number(t.amount));
+          if(!dup){ state.transactions.push(t); nTx++; }
+        });
+      }
+      if(Array.isArray(p.debts_replace)) state.debts=p.debts_replace;
+      saveState(); renderAll();
+      alert(`Listo.\n\n${nTx} movimientos agregados\n${nCat} categorías nuevas` + (p.debts_replace?"\nDeudas actualizadas":""));
+    }catch(err){ alert("No se pudo leer el archivo: "+err.message); }
+  };
+  r.readAsText(file); e.target.value="";
+}
+
 function importData(e){const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const imp=JSON.parse(ev.target.result);if(!imp.transactions||!imp.debts||!imp.habits||!imp.goals){alert("Formato inválido.");return;}if(!confirm("¿Reemplazar todos los datos?"))return;if(!imp.habitData)imp.habitData={};if(!imp.categories)imp.categories=defaultCats.slice();if(!imp.fitness)imp.fitness={};state=imp;saveState();renderAll();alert("Importado.");}catch{alert("Error.");}};r.readAsText(file);e.target.value="";}
 
 /* ===== DEUDAS ===== */
