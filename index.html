@@ -109,6 +109,39 @@ nav button.active{background:var(--surface-2);color:var(--ink);}
 nav button.active.fit-tab{background:var(--ring-move);color:#fff;}
 nav button:not(.active):hover{background:var(--surface-2);color:var(--ink);}
 
+/* ===== SUBNAV DE CUENTAS ===== */
+.subnav{max-width:1120px;margin:0 auto;padding:0 24px;overflow:hidden;max-height:0;opacity:0;
+  transition:max-height .34s cubic-bezier(.22,.61,.36,1),opacity .2s ease,padding .34s cubic-bezier(.22,.61,.36,1);}
+.subnav.open{max-height:62px;opacity:1;padding-top:7px;padding-bottom:9px;}
+.subnav-inner{display:flex;gap:6px;overflow-x:auto;align-items:center;padding-bottom:2px;}
+.subnav-inner::-webkit-scrollbar{height:0;}
+.sub-btn{font-size:11.5px;font-weight:600;color:var(--ink-soft);background:var(--surface);
+  border:1px solid var(--line);border-radius:99px;padding:5px 13px;cursor:pointer;white-space:nowrap;
+  transition:all .15s;display:flex;gap:7px;align-items:center;}
+.sub-btn:hover{border-color:var(--accent);color:var(--ink);}
+.sub-btn.active{background:var(--ink);color:#0A0A0A;border-color:var(--ink);}
+.sub-btn .dot{width:6px;height:6px;border-radius:99px;background:var(--ink-soft);flex:none;}
+.sub-btn.t-debito .dot{background:var(--ring-stand);}
+.sub-btn.t-credito .dot{background:var(--ring-move);}
+.sub-btn.t-cripto .dot{background:var(--accent);}
+.sub-btn.t-ajena .dot{background:#C9A227;}
+.sub-btn.active .dot{background:#0A0A0A;}
+.sub-btn.sub-all{border-style:dashed;}
+
+/* ===== DETALLE DE CUENTA ===== */
+.acct-detail{animation:acctIn .32s cubic-bezier(.22,.61,.36,1);}
+@keyframes acctIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+.acct-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
+.acct-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;margin:16px 0 2px;}
+.acct-kpi{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;}
+.acct-kpi .k{font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;}
+.acct-kpi .v{font-size:19px;font-weight:700;margin-top:5px;font-family:var(--mono);letter-spacing:-.5px;}
+.acct-bar{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:14px;}
+.acct-bar>div{height:100%;border-radius:99px;transition:width .4s ease;}
+.tx-acct-sel{font-size:10.5px;padding:3px 6px;border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--surface-2);color:var(--ink-soft);max-width:132px;cursor:pointer;}
+.tx-acct-sel:hover{border-color:var(--accent);color:var(--ink);}
+
 main{max-width:1120px;margin:0 auto;padding:20px 24px 40px;}
 
 .section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;}
@@ -859,6 +892,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent)!important;box-s
     <button class="nav-btn" data-page="habitos">Hábitos</button>
     <button class="nav-btn" data-page="metas">Metas</button>
   </nav>
+  <div class="subnav" id="acct-subnav"><div class="subnav-inner" id="acct-subnav-inner"></div></div>
 </header>
 
 <main>
@@ -1154,6 +1188,9 @@ input:focus,select:focus{outline:none;border-color:var(--accent)!important;box-s
 
 <!-- ===== FINANZAS ===== -->
 <section class="page" id="page-finanzas">
+
+  <div id="acct-detail-wrap"></div>
+
   <div class="section-head"><h2>Finanzas</h2><div class="section-sub">Personal separado de negocio</div></div>
 
   <!-- CAPTURA RÁPIDA -->
@@ -1163,6 +1200,7 @@ input:focus,select:focus{outline:none;border-color:var(--accent)!important;box-s
       <input type="text" id="cap-input" class="capture-input"
         placeholder="almuerzo 25   ·   uber 15 negocio   ·   +retiro 1500"
         onkeydown="if(event.key==='Enter')parseCapture()" autocomplete="off">
+      <select id="cap-acct" title="Cuenta de donde sale el dinero" style="font-size:12px;padding:10px 10px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--ink-soft);max-width:150px;"></select>
       <button onclick="parseCapture()" class="capture-btn">Registrar</button>
     </div>
     <div class="capture-hint" id="cap-preview">Escribe concepto y monto. Agrega <b>negocio</b> si no es personal. Usa <b>+</b> para ingresos.</div>
@@ -1321,13 +1359,14 @@ input:focus,select:focus{outline:none;border-color:var(--accent)!important;box-s
       </select>
     </div>
     <table>
-      <thead><tr><th>Fecha</th><th>Descripción</th><th class="desktop-only-cell">Categoría</th><th>Tipo</th><th style="text-align:right">Monto</th><th></th></tr></thead>
+      <thead><tr><th>Fecha</th><th>Descripción</th><th class="desktop-only-cell">Categoría</th><th class="desktop-only-cell">Cuenta</th><th>Tipo</th><th style="text-align:right">Monto</th><th></th></tr></thead>
       <tbody id="fin-table-body"></tbody>
     </table>
     <div class="add-form">
       <input type="date" id="fin-date">
       <input type="text" id="fin-desc" placeholder="Descripción">
       <select id="fin-cat" style="min-width:110px;"></select>
+      <select id="fin-acct" style="min-width:120px;"></select>
       <select id="fin-type"><option value="income">Ingreso</option><option value="expense">Gasto</option></select>
       <input type="number" id="fin-amount" placeholder="Monto" style="max-width:90px;">
       <button id="fin-submit-btn" onclick="addTransaction()">+ Agregar</button>
@@ -1958,7 +1997,9 @@ function getAccounts(){
 }
 function renderAccounts(){
   const box=document.getElementById("accounts-list"); if(!box)return;
+  setTimeout(renderAcctSubnav,0);
   const accs=getAccounts(); box.innerHTML="";
+  populateAcctSelects();
   let liquidPEN=0, creditUsed=0, creditLimit=0, ajenaUsed=0, ajenaLimit=0;
   accs.forEach((a,i)=>{
     const bal=Number(a.bal||0);
@@ -1974,7 +2015,10 @@ function renderAccounts(){
       <span class="acc-badge ${a.type}">${ACC_LABEL[a.type]}</span>
       <input type="number" class="acc-bal-input" value="${bal}" title="${a.type==='credito'||a.type==='ajena'?'Deuda usada':'Saldo'}">
       <button class="icon-btn-text">✕</button>`;
-    div.querySelector("input").onchange=e=>{a.bal=parseFloat(e.target.value)||0;saveState();renderAccounts();};
+    div.style.cursor="pointer";
+    div.title="Ver estado de cuenta de "+a.name;
+    div.onclick=e=>{ if(e.target.closest("input,button"))return; openAcct(i); };
+    div.querySelector("input").onchange=e=>{a.bal=parseFloat(e.target.value)||0;saveState();renderAccounts();if(acctOpen===i)renderAcctDetail();};
     div.querySelector("button").onclick=()=>{if(confirm("¿Quitar "+a.name+"?")){accs.splice(i,1);saveState();renderAccounts();}};
     box.appendChild(div);
   });
@@ -2136,7 +2180,8 @@ async function onLoginSuccess(){
   document.getElementById("auth-overlay").classList.add("hidden");
   setSyncBadge("saving","Cargando...");
   await loadCloudState();
-  if(applyPatches()){ try{ await pushCloudState(); }catch(e){} }
+  const chA=applyPatches(), chB=applyAcctBackfill();
+  if(chA||chB){ try{ await pushCloudState(); }catch(e){} }
   renderWeekNav();
   renderAll();
   setTimeout(initGCal,900);
@@ -2553,7 +2598,20 @@ function applyPatches(){
   return true;
 }
 
+/* Asigna la cuenta a los movimientos que vinieron del parche BBVA */
+function applyAcctBackfill(){
+  if(!state)return false;
+  if(!state._patches)state._patches=[];
+  if(state._patches.indexOf("bbva_acct_v1")>-1)return false;
+  let n=0;
+  (state.transactions||[]).forEach(t=>{ if(t.src==="BBVA" && !t.account){t.account='BBVA (mam\u00e1)';n++;} });
+  state._patches.push("bbva_acct_v1");
+  saveState();
+  return n>0;
+}
+
 applyPatches();
+applyAcctBackfill();
 function getFitnessDay(ds){
   if(!state.fitness)state.fitness={};
   if(!state.fitness[ds])state.fitness[ds]={exercises:[],meals:[],supplements:[],water:0,cardio:[]};
@@ -2592,6 +2650,173 @@ function saveState(){
   }
 }
 
+
+/* ===== SUBNAV DE CUENTAS + ESTADO DE CUENTA ===== */
+let acctOpen=null;          // indice de la cuenta abierta, o null
+const ACC_COLOR={debito:"var(--ring-stand)",credito:"var(--ring-move)",cripto:"var(--accent)",ajena:"#C9A227"};
+
+function finanzasActive(){
+  const p=document.getElementById("page-finanzas");
+  return p && p.classList.contains("active");
+}
+
+function renderAcctSubnav(){
+  const bar=document.getElementById("acct-subnav");
+  const box=document.getElementById("acct-subnav-inner");
+  if(!bar||!box)return;
+  bar.classList.toggle("open", finanzasActive());
+  const accs=getAccounts();
+  box.innerHTML="";
+  const all=document.createElement("button");
+  all.className="sub-btn sub-all"+(acctOpen===null?" active":"");
+  all.innerHTML="▤ Todas";
+  all.title="Vista general de Finanzas";
+  all.onclick=()=>closeAcct();
+  box.appendChild(all);
+  accs.forEach((a,i)=>{
+    const b=document.createElement("button");
+    b.className="sub-btn t-"+a.type+(acctOpen===i?" active":"");
+    b.innerHTML=`<span class="dot"></span>${a.name}`;
+    b.title=a.role||a.name;
+    b.onclick=()=>openAcct(i);
+    box.appendChild(b);
+  });
+}
+
+function openAcct(i){
+  acctOpen=i;
+  goFinanzas();
+  renderAcctSubnav();
+  renderAcctDetail();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function closeAcct(){
+  acctOpen=null;
+  renderAcctSubnav();
+  renderAcctDetail();
+}
+function goFinanzas(){
+  document.querySelectorAll(".nav-btn").forEach(b=>{b.classList.remove("active");if(b.dataset.page==="finanzas")b.classList.add("active");});
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page-finanzas").classList.add("active");
+}
+
+function acctTxs(name){
+  return state.transactions.map((t,i)=>({...t,_i:i})).filter(t=>(t.account||"")===name)
+    .sort((a,b)=>b.date.localeCompare(a.date));
+}
+
+function renderAcctDetail(){
+  const wrap=document.getElementById("acct-detail-wrap"); if(!wrap)return;
+  const page=document.getElementById("page-finanzas"); if(!page)return;
+  const others=[...page.children].filter(el=>el.id!=="acct-detail-wrap");
+
+  if(acctOpen===null){
+    wrap.innerHTML="";
+    others.forEach(el=>el.style.display="");
+    return;
+  }
+  const accs=getAccounts(), a=accs[acctOpen];
+  if(!a){acctOpen=null;return renderAcctDetail();}
+  others.forEach(el=>el.style.display="none");
+
+  const sym=a.cur==="USD"?"$ ":"S/ ";
+  const money=n=>sym+Number(n||0).toLocaleString("es-PE",{minimumFractionDigits:0,maximumFractionDigits:2});
+  const txs=acctTxs(a.name);
+  const inc=txs.filter(t=>t.type==="income").reduce((s,t)=>s+Number(t.amount),0);
+  const exp=txs.filter(t=>t.type==="expense").reduce((s,t)=>s+Number(t.amount),0);
+  const sinCuenta=state.transactions.filter(t=>!t.account).length;
+  const isDebt=(a.type==="credito"||a.type==="ajena");
+  const lim=Number(a.limit||0), used=Number(a.bal||0);
+  const pct=lim>0?Math.min(used/lim*100,100):0;
+  const color=ACC_COLOR[a.type]||"var(--accent)";
+
+  let kpis;
+  if(isDebt){
+    kpis=`
+      <div class="acct-kpi"><div class="k">Deuda usada</div><div class="v" style="color:var(--ring-move)">${money(used)}</div></div>
+      <div class="acct-kpi"><div class="k">Línea</div><div class="v">${lim?money(lim):"—"}</div></div>
+      <div class="acct-kpi"><div class="k">Disponible</div><div class="v">${lim?money(Math.max(lim-used,0)):"—"}</div></div>
+      <div class="acct-kpi"><div class="k">Uso de línea</div><div class="v">${lim?pct.toFixed(1)+"%":"—"}</div></div>`;
+  }else{
+    kpis=`
+      <div class="acct-kpi"><div class="k">Saldo</div><div class="v">${money(used)}</div></div>
+      <div class="acct-kpi"><div class="k">Entradas</div><div class="v" style="color:var(--ring-exercise)">${money(inc)}</div></div>
+      <div class="acct-kpi"><div class="k">Salidas</div><div class="v" style="color:var(--ring-move)">${money(exp)}</div></div>
+      <div class="acct-kpi"><div class="k">Neto</div><div class="v">${money(inc-exp)}</div></div>`;
+  }
+
+  // gastos por categoria en esta cuenta
+  const tots={};
+  txs.forEach(t=>{if(t.type!=="expense")return;const c=t.cat||"Otro";tots[c]=(tots[c]||0)+Number(t.amount);});
+  const ents=Object.entries(tots).sort((x,y)=>y[1]-x[1]);
+  const maxc=ents.length?ents[0][1]:0;
+
+  const rows=txs.map(t=>`<tr>
+      <td style="white-space:nowrap;">${t.date}</td>
+      <td>${t.desc}</td>
+      <td class="desktop-only-cell">${t.cat||"—"}</td>
+      <td class="num" style="color:${t.type==="income"?"var(--ring-exercise)":"var(--ink)"}">${t.type==="income"?"+":"-"}${fmt(t.amount)}</td>
+      <td style="white-space:nowrap;"><button class="icon-btn-text" onclick="startEditTx(${t._i})">✏️</button><button class="icon-btn-text" onclick="removeTx(${t._i})">🗑</button></td>
+    </tr>`).join("");
+
+  wrap.innerHTML=`
+  <div class="acct-detail">
+    <div class="panel">
+      <div class="acct-head">
+        <div>
+          <div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:${color};font-weight:700;">${ACC_LABEL[a.type]||a.type} · ${a.cur||"PEN"}</div>
+          <h3 style="margin:4px 0 2px;font-size:22px;">${a.name}</h3>
+          <div style="font-size:12px;color:var(--ink-soft);">${a.role||"Sin descripción"}</div>
+        </div>
+        <button onclick="closeAcct()" style="font-size:11.5px;font-weight:600;padding:6px 13px;border-radius:99px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink-soft);cursor:pointer;white-space:nowrap;">← Todas las finanzas</button>
+      </div>
+      <div class="acct-kpis">${kpis}</div>
+      ${lim?`<div class="acct-bar"><div style="width:${pct}%;background:${pct>80?"var(--ring-move)":color}"></div></div>
+      <p class="small-note" style="margin-top:8px;">${pct>80?"Arriba del 80% la tarjeta deja de servirte como respaldo.":"Mantén el uso debajo del 30% para no pagar intereses altos."}</p>`:""}
+    </div>
+
+    ${ents.length?`<div class="panel">
+      <h3 class="h3-sm" style="margin-bottom:12px;">En qué se fue</h3>
+      ${ents.map(([c,v])=>`<div class="cat-bar-row"><div class="cat-bar-head"><span class="cat-bar-name">${c}</span><span class="cat-bar-amount">${fmt(v)}</span></div><div class="cat-bar-track"><div class="cat-bar-fill" style="width:${maxc>0?v/maxc*100:0}%"></div></div></div>`).join("")}
+    </div>`:""}
+
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <h3 style="margin-bottom:0;">Estado de cuenta</h3>
+        <span class="head-counter">${txs.length} movimiento${txs.length===1?"":"s"}</span>
+      </div>
+      ${txs.length?`<table>
+        <thead><tr><th>Fecha</th><th>Descripción</th><th class="desktop-only-cell">Categoría</th><th style="text-align:right">Monto</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`:`<div class="empty-note">Todavía no hay movimientos asignados a ${a.name}.</div>`}
+      ${sinCuenta?`<p class="small-note" style="margin-top:12px;">Tienes <b>${sinCuenta}</b> movimiento${sinCuenta===1?"":"s"} sin cuenta asignada. En <b>Todas las finanzas → Movimientos</b> cada fila tiene un selector de cuenta.</p>`:""}
+    </div>
+  </div>`;
+}
+
+/* selector de cuenta por movimiento */
+function txAcctSelect(idx,cur){
+  const accs=getAccounts();
+  const opts=[`<option value=""${!cur?" selected":""}>—</option>`]
+    .concat(accs.map(a=>`<option value="${a.name.replace(/"/g,'&quot;')}"${cur===a.name?" selected":""}>${a.name}</option>`));
+  return `<select class="tx-acct-sel" onchange="setTxAccount(${idx},this.value)" onclick="event.stopPropagation()">${opts.join("")}</select>`;
+}
+function setTxAccount(i,v){
+  if(!state.transactions[i])return;
+  if(v)state.transactions[i].account=v; else delete state.transactions[i].account;
+  saveState();
+  if(acctOpen!==null)renderAcctDetail();
+}
+function populateAcctSelects(){
+  const accs=getAccounts();
+  const html=`<option value="">Sin cuenta</option>`+accs.map(a=>`<option value="${a.name.replace(/"/g,'&quot;')}">${a.name}</option>`).join("");
+  ["fin-acct","cap-acct"].forEach(id=>{
+    const el=document.getElementById(id); if(!el)return;
+    const prev=el.value; el.innerHTML=html; if(prev)el.value=prev;
+  });
+}
+
 /* ===== UTILS ===== */
 const fmt=n=>"S/ "+Number(n).toLocaleString("es-PE",{minimumFractionDigits:0,maximumFractionDigits:2});
 const dateStr=d=>{const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,"0");const dd=String(d.getDate()).padStart(2,"0");return `${y}-${m}-${dd}`;};
@@ -2614,6 +2839,8 @@ document.querySelectorAll(".nav-btn").forEach(btn=>{
     btn.classList.add("active");
     if(btn.classList.contains("fit-tab"))btn.classList.add("fit-tab");
     document.getElementById("page-"+btn.dataset.page).classList.add("active");
+    if(btn.dataset.page==="finanzas"){renderAcctDetail();}else if(acctOpen!==null){acctOpen=null;renderAcctDetail();}
+    renderAcctSubnav();
     if(btn.dataset.page==="fitness")renderFitness();
     if(btn.dataset.page==="metas")renderMetas();
     if(btn.dataset.page==="diario")renderDiary();
@@ -3439,10 +3666,10 @@ function renderFinanzas(){
   filtered.forEach(t=>{
     if(t.type==="income")income+=Number(t.amount);else expense+=Number(t.amount);
     const tr=document.createElement("tr");
-    tr.innerHTML=`<td>${t.date}</td><td>${t.desc}</td><td class="desktop-only-cell">${t.cat||"—"}</td><td><span class="tag ${t.type==="income"?"tag-income":"tag-expense"}">${t.type==="income"?"Ingreso":"Gasto"}</span></td><td class="num">${t.type==="income"?"+":"-"}${fmt(t.amount)}</td><td><button class="icon-btn-text" onclick="startEditTx(${t._i})">✏️</button><button class="icon-btn-text" onclick="removeTx(${t._i})">🗑</button></td>`;
+    tr.innerHTML=`<td>${t.date}</td><td>${t.desc}</td><td class="desktop-only-cell">${t.cat||"—"}</td><td class="desktop-only-cell">${txAcctSelect(t._i,t.account)}</td><td><span class="tag ${t.type==="income"?"tag-income":"tag-expense"}">${t.type==="income"?"Ingreso":"Gasto"}</span></td><td class="num">${t.type==="income"?"+":"-"}${fmt(t.amount)}</td><td><button class="icon-btn-text" onclick="startEditTx(${t._i})">✏️</button><button class="icon-btn-text" onclick="removeTx(${t._i})">🗑</button></td>`;
     tbody.appendChild(tr);
   });
-  if(!filtered.length)tbody.innerHTML=`<tr><td colspan="6"><div class="empty-note">${!state.transactions.length?"Sin movimientos aún.":"Sin movimientos en este mes."}</div></td></tr>`;
+  if(!filtered.length)tbody.innerHTML=`<tr><td colspan="7"><div class="empty-note">${!state.transactions.length?"Sin movimientos aún.":"Sin movimientos en este mes."}</div></td></tr>`;
   const bal=income-expense;
   ["fin-income","sum-income"].forEach(id=>document.getElementById(id).textContent=fmt(income));
   ["fin-expense","sum-expense"].forEach(id=>document.getElementById(id).textContent=fmt(expense));
@@ -3462,11 +3689,14 @@ function renderCatChart(filtered){
 function addTransaction(){
   const date=document.getElementById("fin-date").value||TODAY_STR;const desc=document.getElementById("fin-desc").value.trim();const cat=document.getElementById("fin-cat").value;const type=document.getElementById("fin-type").value;const amount=parseFloat(document.getElementById("fin-amount").value);
   if(!desc||isNaN(amount)||amount<=0)return;
-  if(editingTxIdx!==null){state.transactions[editingTxIdx]={date,desc,cat,type,amount};cancelEditTx();}
-  else state.transactions.push({date,desc,cat,type,amount});
+  const accEl=document.getElementById("fin-acct");
+  const account=accEl?accEl.value:"";
+  const rec={date,desc,cat,type,amount}; if(account)rec.account=account;
+  if(editingTxIdx!==null){state.transactions[editingTxIdx]=rec;cancelEditTx();}
+  else state.transactions.push(rec);
   saveState();document.getElementById("fin-desc").value="";document.getElementById("fin-amount").value="";renderFinanzas();renderMiniCal();
 }
-function startEditTx(i){const t=state.transactions[i];document.getElementById("fin-date").value=t.date;document.getElementById("fin-desc").value=t.desc;populateCatSelect();document.getElementById("fin-cat").value=t.cat||"Otro";document.getElementById("fin-type").value=t.type;document.getElementById("fin-amount").value=t.amount;editingTxIdx=i;document.getElementById("fin-submit-btn").textContent="✓ Guardar";}
+function startEditTx(i){const t=state.transactions[i];document.getElementById("fin-date").value=t.date;document.getElementById("fin-desc").value=t.desc;populateCatSelect();document.getElementById("fin-cat").value=t.cat||"Otro";document.getElementById("fin-type").value=t.type;document.getElementById("fin-amount").value=t.amount;populateAcctSelects();{const ae=document.getElementById("fin-acct");if(ae)ae.value=t.account||"";}editingTxIdx=i;document.getElementById("fin-submit-btn").textContent="✓ Guardar";}
 function cancelEditTx(){editingTxIdx=null;document.getElementById("fin-submit-btn").textContent="+ Agregar";document.getElementById("fin-desc").value="";document.getElementById("fin-amount").value="";}
 function removeTx(i){if(!confirm("¿Borrar?"))return;state.transactions.splice(i,1);if(editingTxIdx===i)cancelEditTx();saveState();renderFinanzas();renderMiniCal();}
 function clearAllTransactions(){if(!confirm("¿Borrar todos los movimientos?"))return;state.transactions=[];saveState();renderFinanzas();renderMiniCal();}
@@ -3577,10 +3807,13 @@ function parseCapture(){
     hint.innerHTML='No encontré un monto. Ejemplo: <b>almuerzo 25</b>';
     return;
   }
-  state.transactions.push({date:TODAY_STR,desc:p.desc,cat:p.cat,type:p.type,amount:p.amount,scope:p.scope});
+  const capAcc=(document.getElementById("cap-acct")||{}).value||"";
+  const recQ={date:TODAY_STR,desc:p.desc,cat:p.cat,type:p.type,amount:p.amount,scope:p.scope};
+  if(capAcc)recQ.account=capAcc;
+  state.transactions.push(recQ);
   saveState(); inp.value="";
   hint.className="capture-hint ok";
-  hint.innerHTML=`Registrado · <b>${p.desc}</b> · ${fmt(p.amount)} · ${p.cat} · ${p.scope}`;
+  hint.innerHTML=`Registrado · <b>${p.desc}</b> · ${fmt(p.amount)} · ${p.cat}${capAcc?" · "+capAcc:""} · ${p.scope}`;
   setTimeout(()=>{hint.className="capture-hint";hint.innerHTML='Escribe concepto y monto. Agrega <b>negocio</b> si no es personal. Usa <b>+</b> para ingresos.';},4000);
   renderFinanzas();renderSplit();renderCapQuick();renderBudget();renderMiniBudget();renderBurn();renderBriefing();
 }
