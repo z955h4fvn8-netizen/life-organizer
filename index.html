@@ -709,7 +709,15 @@ header{border-bottom:1px solid var(--line-strong);}
 .capture-box{background:linear-gradient(180deg,#121212,#0D0D0D);border:1px solid var(--line-strong);
   border-radius:var(--radius);padding:18px 20px;margin-bottom:14px;}
 .capture-label{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-muted);margin-bottom:11px;font-weight:500;}
-.capture-row{display:flex;gap:8px;}
+.capture-row{display:flex;gap:8px;flex-wrap:wrap;}
+.capture-row>select{flex:1 1 130px;min-width:0;}
+.capture-row .capture-input{flex:1 1 100%;}
+@media(min-width:720px){
+  .capture-row .capture-input{flex:1 1 auto;}
+  .capture-row>select{flex:0 1 150px;}
+}
+.capture-row .capture-btn{flex:1 1 110px;}
+@media(min-width:720px){ .capture-row .capture-btn{flex:0 0 auto;} }
 .capture-input{flex:1;font-family:var(--sans);font-size:15px;padding:13px 16px;border:1px solid var(--line-strong);
   border-radius:var(--radius);background:var(--surface-2);color:var(--ink);letter-spacing:.2px;}
 .capture-input::placeholder{color:var(--ink-muted);font-size:13.5px;}
@@ -1198,12 +1206,14 @@ input:focus,select:focus{outline:none;border-color:var(--accent)!important;box-s
     <div class="capture-label">Registro rápido</div>
     <div class="capture-row">
       <input type="text" id="cap-input" class="capture-input"
-        placeholder="almuerzo 25   ·   uber 15 negocio   ·   +retiro 1500"
+        placeholder="flores novia 60   ·   almuerzo 25 yape   ·   +retiro 1500"
+        oninput="renderCapPreview()"
         onkeydown="if(event.key==='Enter')parseCapture()" autocomplete="off">
+      <select id="cap-cat" title="Categoría — Auto la deduce sola" style="font-size:12px;padding:10px 10px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--ink-soft);max-width:150px;" onchange="renderCapPreview()"></select>
       <select id="cap-acct" title="Cuenta de donde sale el dinero" style="font-size:12px;padding:10px 10px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--ink-soft);max-width:150px;"></select>
       <button onclick="parseCapture()" class="capture-btn">Registrar</button>
     </div>
-    <div class="capture-hint" id="cap-preview">Escribe concepto y monto. Agrega <b>negocio</b> si no es personal. Usa <b>+</b> para ingresos.</div>
+    <div class="capture-hint" id="cap-preview">Escribe concepto y monto. Puedes añadir la <b>categoría</b> (novia, gym) y la <b>cuenta</b> (yape, bbva) en la misma frase.</div>
     <div class="capture-quick" id="cap-quick"></div>
   </div>
 
@@ -2808,6 +2818,36 @@ function setTxAccount(i,v){
   saveState();
   if(acctOpen!==null)renderAcctDetail();
 }
+const CAP_HINT_BASE='Escribe concepto y monto. Puedes añadir la <b>categoría</b> (novia, gym) y la <b>cuenta</b> (yape, bbva) en la misma frase.';
+
+function populateCapCat(){
+  const el=document.getElementById("cap-cat"); if(!el)return;
+  const prev=el.value;
+  el.innerHTML=`<option value="">Auto</option>`+(state.categories||defaultCats)
+    .map(c=>`<option value="${c}">${c}</option>`).join("");
+  if(prev)el.value=prev;
+}
+
+/* vista previa en vivo: ve la categoría ANTES de registrar */
+function renderCapPreview(){
+  const inp=document.getElementById("cap-input"); const hint=document.getElementById("cap-preview");
+  if(!inp||!hint)return;
+  if(!inp.value.trim()){ hint.className="capture-hint"; hint.innerHTML=CAP_HINT_BASE; return; }
+  const p=parseCaptureText(inp.value);
+  if(!p){ hint.className="capture-hint"; hint.innerHTML='Falta el monto. Ejemplo: <b>flores novia 60</b>'; return; }
+  const forcedCat=(document.getElementById("cap-cat")||{}).value||"";
+  const forcedAcc=(document.getElementById("cap-acct")||{}).value||"";
+  const cat=forcedCat||p.cat;
+  const acc=forcedAcc||p.account;
+  const why=forcedCat?"la elegiste tú":p.catSource;
+  const dudoso=(cat==="Otro");
+  hint.className="capture-hint"+(dudoso?"":" ok");
+  hint.innerHTML=`<b>${p.desc}</b> · ${fmt(p.amount)} · <b>${cat}</b>`
+    +(acc?` · ${acc}`:"")
+    +(p.scope==="negocio"?" · negocio":"")
+    +`<span style="opacity:.6"> — ${dudoso?"no la reconocí, elígela al lado":"categoría "+why}</span>`;
+}
+
 function populateAcctSelects(){
   const accs=getAccounts();
   const html=`<option value="">Sin cuenta</option>`+accs.map(a=>`<option value="${a.name.replace(/"/g,'&quot;')}">${a.name}</option>`).join("");
@@ -2815,6 +2855,7 @@ function populateAcctSelects(){
     const el=document.getElementById(id); if(!el)return;
     const prev=el.value; el.innerHTML=html; if(prev)el.value=prev;
   });
+  populateCapCat();
 }
 
 /* ===== UTILS ===== */
@@ -3753,23 +3794,106 @@ function removeDebt(i){if(!confirm("¿Borrar?"))return;state.debts.splice(i,1);s
 
 /* ===== CAPTURA RÁPIDA ===== */
 const CAT_RULES={
-  "Comida":["almuerzo","cena","desayuno","comida","restaurante","menu","menú","super","mercado","delivery","pedidos","rappi","pollo","café","cafe"],
-  "Transporte":["uber","taxi","didi","cabify","gasolina","pasaje","combustible","peaje","bus"],
-  "Gym":["gym","gimnasio","suplemento","proteina","proteína","creatina","whey"],
-  "Vivienda":["alquiler","renta","luz","agua","internet","gas","wifi","mantenimiento"],
-  "Salud":["farmacia","medicina","doctor","clinica","clínica","pastilla","consulta"],
+  "Alimentos":["almuerzo","cena","desayuno","comida","restaurante","menu","menú","super","supermercado","mercado","delivery","rappi","pollo","café","cafe","juguería","jugueria","panadería","panaderia","chifa","ceviche","vivanda","wong","metro","plaza vea","tottus","coffee","yopo","frutix"],
+  "Transporte":["uber","taxi","didi","cabify","indrive","gasolina","grifo","pasaje","combustible","peaje","bus","metropolitano","estacionamiento","cochera"],
+  "Gym":["gym","gimnasio","suplemento","proteina","proteína","creatina","whey","pre entreno","mancuerna","audífonos","audifonos"],
+  "Vivienda":["alquiler","renta","luz","agua","internet","gas","wifi","mantenimiento","recibo"],
+  "Salud":["farmacia","medicina","doctor","clinica","clínica","pastilla","consulta","inkafarma","mifarma","dentista","análisis","analisis"],
   "Protocolo X":["peptido","péptido","protocolo","insumo","frasco","vial"],
-  "Ocio":["cine","salida","trago","bar","fiesta","juego","netflix","spotify"],
-  "Educación":["curso","libro","universidad","upc","matricula","matrícula"],
+  "Ocio":["cine","salida","trago","bar","fiesta","juego","netflix","spotify","falabella","ripley","concierto","viaje","hotel"],
+  "Educación":["curso","libro","universidad","upc","matricula","matrícula","certificado","examen"],
+  "Novia":["novia","enamorada","flores","regalo novia","cita","aniversario","peluche","chocolates"],
+  "Regalos":["regalo","cumpleaños","obsequio","navidad","detalle para"],
+  "Vestimenta":["ropa","polo","pantalón","pantalon","zapatillas","zapatos","casaca","outlet","camisa","short","medias"],
+  "Inversión negocio":["monitor","laptop","impresora","stock","insumos","publicidad","ads","dominio","hosting","coolbox","mercadería","mercaderia"],
+  "Inversión personal":["curso inversión","cripto","bitcoin","btc","eth","usdt","acciones","etf","trading"],
+  "Retiro":["retiro","sueldo","salario","pago cliente","venta","ingreso","transferencia recibida"],
 };
 const BIZ_WORDS=["negocio","business","empresa","protocolo","homesmart","home smart","aesthetics","insane"];
+const STOPW=["de","del","la","el","los","las","para","por","con","mi","un","una","y","en","que","al","a","lo","su"];
+
+/* ---- normalizacion ---- */
+function normTxt(s){
+  return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")
+    .replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+}
+function tokens(s){ return normTxt(s).split(" ").filter(w=>w.length>2 && STOPW.indexOf(w)<0); }
+
+/* ---- 1. el usuario escribio el nombre de una categoria ---- */
+function matchCategory(text){
+  const n=" "+normTxt(text)+" ";
+  const cats=(state.categories||defaultCats);
+  let best=null;
+  cats.forEach(c=>{
+    const cn=normTxt(c); if(!cn)return;
+    if(n.indexOf(" "+cn+" ")>-1 && (!best||cn.length>normTxt(best).length)) best=c;
+  });
+  if(!best)return null;
+  const bn=normTxt(best);
+  // quitar esas palabras de la descripcion
+  let clean=text;
+  bn.split(" ").forEach(w=>{ clean=clean.replace(new RegExp("\\b"+w+"\\w*\\b","gi"),""); });
+  return {cat:best, clean:clean.replace(/\s+/g," ").trim()};
+}
+
+/* ---- 2. aprender de lo ya registrado ---- */
+function historyCat(desc){
+  const tk=tokens(desc); if(!tk.length)return null;
+  const cut=new Date(TODAY); cut.setDate(cut.getDate()-365); const cutS=dateStr(cut);
+  const score={};
+  (state.transactions||[]).forEach(t=>{
+    if(!t.cat||t.type==="income"||t.cat==="Otro")return;
+    const tt=tokens(t.desc);
+    let hits=0; tk.forEach(w=>{ if(tt.indexOf(w)>-1)hits++; });
+    if(!hits)return;
+    score[t.cat]=(score[t.cat]||0)+hits*3+(t.date>=cutS?1:0);
+  });
+  const e=Object.entries(score).sort((a,b)=>b[1]-a[1]);
+  return e.length?e[0][0]:null;
+}
+
+/* ---- 3. palabras clave ---- */
+function rulesCat(txt){
+  const t=normTxt(txt);
+  let best=null,len=0;
+  for(const [cat,words] of Object.entries(CAT_RULES)){
+    for(const w of words){
+      const wn=normTxt(w);
+      if(wn && t.indexOf(wn)>-1 && wn.length>len){best=cat;len=wn.length;}
+    }
+  }
+  return best;
+}
 
 function guessCat(txt){
-  const t=txt.toLowerCase();
-  for(const [cat,words] of Object.entries(CAT_RULES)){
-    if(words.some(w=>t.includes(w)))return cat;
+  return historyCat(txt) || rulesCat(txt) || "Otro";
+}
+
+/* ---- cuenta escrita en el texto ---- */
+function matchAccount(text){
+  const n=" "+normTxt(text)+" ";
+  const accs=(typeof getAccounts==="function")?getAccounts():[];
+  let best=null,bestHits=0,tie=false;
+  // 1) el nombre completo aparece tal cual ("bcp soles", "interbank tc") -> gana el más largo
+  accs.forEach(a=>{
+    const full=normTxt(a.name);
+    if(full && n.indexOf(" "+full+" ")>-1 && full.length>(best?normTxt(best).length:0)){best=a.name;bestHits=99;tie=false;}
+  });
+  // 2) si no, por palabras (incluye siglas de 2 letras como TC)
+  if(!best){
+    accs.forEach(a=>{
+      const tk=normTxt(a.name).split(" ").filter(w=>w.length>=2);
+      let hits=0; tk.forEach(w=>{ if(n.indexOf(" "+w+" ")>-1)hits++; });
+      if(hits>bestHits){best=a.name;bestHits=hits;tie=false;}
+      else if(hits===bestHits && hits>0 && best!==a.name) tie=true;
+    });
   }
-  return "Otro";
+  if(!best||!bestHits||tie)return null;
+  let clean=text;
+  normTxt(best).split(" ").filter(w=>w.length>=2).forEach(w=>{
+    clean=clean.replace(new RegExp("\\b"+w+"\\b","gi"),"");
+  });
+  return {account:best, clean:clean.replace(/\s+/g," ").trim()};
 }
 
 function parseCaptureText(raw){
@@ -3791,11 +3915,30 @@ function parseCaptureText(raw){
 
   // descripción = lo que queda sin el monto
   let desc=txt.replace(new RegExp(amtStr+"(?!.*"+amtStr+")"),"").replace(/\s+/g," ").trim();
-  desc=desc.replace(/^[\s\-–,.]+|[\s\-–,.]+$/g,"");
-  if(!desc)desc=isIncome?"Ingreso":"Gasto";
+
+  // ¿escribió una cuenta? (yape, bbva, lemon...)
+  let account=null;
+  const ma=matchAccount(desc);
+  if(ma){ account=ma.account; desc=ma.clean; }
+
+  // ¿escribió una categoría? (novia, gym, vestimenta...) — gana sobre todo lo demás
+  let cat=null, catSource="auto";
+  const mc=matchCategory(desc);
+  if(mc){ cat=mc.cat; desc=mc.clean; catSource="escrita"; }
+
+  desc=desc.replace(/^[\s\-–,.]+|[\s\-–,.]+$/g,"").replace(/\s+/g," ").trim();
+  if(!desc)desc=cat?cat:(isIncome?"Ingreso":"Gasto");
   desc=desc.charAt(0).toUpperCase()+desc.slice(1);
 
-  return {desc,amount,type:isIncome?"income":"expense",cat:isIncome?"Retiro":guessCat(desc),scope:isBiz?"negocio":"personal"};
+  if(!cat){
+    if(isIncome)cat="Retiro";
+    else{
+      const fromHist=historyCat(desc);
+      if(fromHist){cat=fromHist;catSource="aprendida";}
+      else{const fromRule=rulesCat(desc);if(fromRule){cat=fromRule;catSource="palabra clave";}else{cat="Otro";catSource="sin pista";}}
+    }
+  }
+  return {desc,amount,type:isIncome?"income":"expense",cat,catSource,account,scope:isBiz?"negocio":"personal"};
 }
 
 function parseCapture(){
@@ -3807,14 +3950,16 @@ function parseCapture(){
     hint.innerHTML='No encontré un monto. Ejemplo: <b>almuerzo 25</b>';
     return;
   }
-  const capAcc=(document.getElementById("cap-acct")||{}).value||"";
-  const recQ={date:TODAY_STR,desc:p.desc,cat:p.cat,type:p.type,amount:p.amount,scope:p.scope};
+  const capAcc=(document.getElementById("cap-acct")||{}).value||p.account||"";
+  const capCat=(document.getElementById("cap-cat")||{}).value||p.cat;
+  const recQ={date:TODAY_STR,desc:p.desc,cat:capCat,type:p.type,amount:p.amount,scope:p.scope};
   if(capAcc)recQ.account=capAcc;
   state.transactions.push(recQ);
   saveState(); inp.value="";
   hint.className="capture-hint ok";
-  hint.innerHTML=`Registrado · <b>${p.desc}</b> · ${fmt(p.amount)} · ${p.cat}${capAcc?" · "+capAcc:""} · ${p.scope}`;
-  setTimeout(()=>{hint.className="capture-hint";hint.innerHTML='Escribe concepto y monto. Agrega <b>negocio</b> si no es personal. Usa <b>+</b> para ingresos.';},4000);
+  hint.innerHTML=`Registrado · <b>${p.desc}</b> · ${fmt(p.amount)} · <b>${capCat}</b>${capAcc?" · "+capAcc:""}${p.scope==="negocio"?" · negocio":""}`;
+  const cc=document.getElementById("cap-cat"); if(cc)cc.value="";
+  setTimeout(()=>{hint.className="capture-hint";hint.innerHTML=CAP_HINT_BASE;},4000);
   renderFinanzas();renderSplit();renderCapQuick();renderBudget();renderMiniBudget();renderBurn();renderBriefing();
 }
 
