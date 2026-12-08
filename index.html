@@ -919,6 +919,45 @@ header{border-bottom:1px solid var(--line-strong);}
   border:1px solid var(--line-strong);background:transparent;color:var(--ink-soft);transition:all .15s;font-family:var(--mono);}
 .range-btn:hover{border-color:var(--accent);color:var(--ink);}
 .range-btn.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+/* ===== DAILY STACK ===== */
+.stack-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;}
+.stack-sub{font-size:11px;color:var(--ink-soft);margin-bottom:12px;}
+.stack-item{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line);}
+.stack-item:last-child{border-bottom:none;}
+.stack-check{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line-strong);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;color:var(--on-accent);flex:0 0 auto;transition:all .12s;}
+.stack-check.done{background:var(--accent);border-color:var(--accent);}
+.stack-check:hover{border-color:var(--accent);}
+.stack-name{font-size:13px;font-weight:600;color:var(--ink);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.stack-item.paused .stack-name{color:var(--ink-muted);text-decoration:line-through;}
+.stack-item.paused .stack-check{opacity:.35;pointer-events:none;}
+.stack-dose{font-size:11px;color:var(--ink-soft);font-family:var(--mono);flex:0 0 auto;}
+.stack-day{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);flex:0 0 auto;font-family:var(--mono);white-space:nowrap;}
+.stack-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-soft);}
+.stack-streak{font-weight:700;color:var(--gold);font-family:var(--mono);}
+.stack-cal-head,.stack-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;max-width:360px;margin-left:auto;margin-right:auto;}
+.stack-cal-head{margin-bottom:4px;}
+.stack-cal .year-day-cell{font-size:10px;}
+.stack-cal .year-day-cell.empty{background:transparent;}
+.stack-adh{margin-top:14px;display:flex;flex-direction:column;gap:6px;}
+.stack-adh-row{display:flex;align-items:center;gap:8px;font-size:11px;}
+.stack-adh-name{flex:0 0 92px;color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.stack-adh-bar{flex:1 1 auto;height:5px;border-radius:99px;background:var(--track-neutral);overflow:hidden;}
+.stack-adh-fill{height:100%;border-radius:99px;background:var(--accent);transition:width .35s;}
+.stack-adh-val{flex:0 0 auto;font-family:var(--mono);color:var(--ink-soft);font-size:10px;}
+.stack-month-nav{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;}
+.stack-month-nav button{background:var(--surface-2);border:1px solid var(--line-strong);color:var(--ink-soft);border-radius:var(--radius-sm);cursor:pointer;font-size:14px;line-height:1;padding:4px 11px;}
+.stack-month-nav button:hover{border-color:var(--accent);color:var(--ink);}
+.stack-month-lbl{font-size:12px;font-weight:700;color:var(--ink);min-width:132px;text-align:center;}
+.stack-year-strip{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:16px;}
+.stack-ym{cursor:pointer;text-align:center;}
+.stack-ym-bar{height:34px;border-radius:4px;background:var(--track-neutral);display:flex;align-items:flex-end;overflow:hidden;}
+.stack-ym-fill{width:100%;background:var(--accent-dim);border-radius:4px 4px 0 0;transition:height .35s;}
+.stack-ym:hover .stack-ym-fill{background:var(--accent);}
+.stack-ym.sel .stack-ym-fill{background:var(--gold);}
+.stack-ym-lbl{font-size:8px;color:var(--ink-muted);margin-top:4px;font-weight:700;letter-spacing:.03em;}
+.stack-ym.sel .stack-ym-lbl{color:var(--gold);}
+@media(max-width:560px){.stack-adh-name{flex:0 0 70px;}.stack-ym-lbl{font-size:7px;}.stack-ym-bar{height:32px;}.stack-month-lbl{min-width:108px;font-size:11px;}}
+
 .perf-strip.dense .perf-pct{display:none;}
 .perf-strip.dense .perf-lbl{font-size:8px;}
 .perf-strip.very-dense .perf-lbl{display:none;}
@@ -1703,8 +1742,54 @@ input:focus,select:focus{outline:none;border-color:var(--accent)!important;box-s
       </div>
     </div>
 
-    <!-- RIGHT: Workout + Diet + Supps + Cardio -->
+    <!-- RIGHT: Stack + Workout + Diet + Supps + Cardio -->
     <div>
+      <!-- Daily Stack -->
+      <div class="panel">
+        <div class="stack-head">
+          <h3 style="margin-bottom:0;">Daily Stack</h3>
+          <div class="range-btns" id="stack-ranges">
+            <button class="range-btn" data-srange="hoy">Hoy</button>
+            <button class="range-btn" data-srange="7">7d</button>
+            <button class="range-btn" data-srange="21">21d</button>
+            <button class="range-btn" data-srange="30">30d</button>
+            <button class="range-btn" data-srange="year">Año</button>
+          </div>
+        </div>
+        <div class="stack-sub" id="stack-sub"></div>
+
+        <div id="stack-today">
+          <div id="stack-list"></div>
+          <div class="add-form">
+            <input type="text" id="stack-name" placeholder="Compuesto">
+            <input type="text" id="stack-dose" placeholder="Dosis" style="max-width:100px;">
+            <button onclick="addStackItem()">+ Agregar</button>
+          </div>
+          <div class="stack-foot">
+            <span id="stack-count">0 de 0 aplicados</span>
+            <span class="stack-streak" id="stack-streak"></span>
+          </div>
+        </div>
+
+        <div id="stack-cal-wrap" style="display:none;">
+          <div class="stack-cal-head" id="stack-cal-head"></div>
+          <div class="stack-cal" id="stack-cal"></div>
+          <div class="stack-adh" id="stack-adh"></div>
+        </div>
+
+        <div id="stack-year-wrap" style="display:none;">
+          <div class="stack-month-nav">
+            <button onclick="stackMonthStep(-1)" title="Mes anterior">‹</button>
+            <div class="stack-month-lbl" id="stack-month-lbl"></div>
+            <button onclick="stackMonthStep(1)" title="Mes siguiente">›</button>
+          </div>
+          <div class="stack-cal-head" id="stack-ycal-head"></div>
+          <div class="stack-cal" id="stack-ycal"></div>
+          <div class="stack-year-strip" id="stack-year-strip"></div>
+          <p class="small-note" id="stack-year-note"></p>
+        </div>
+      </div>
+
       <!-- Workout -->
       <div class="panel">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
@@ -2382,8 +2467,8 @@ async function onLoginSuccess(){
   document.getElementById("auth-overlay").classList.add("hidden");
   setSyncBadge("saving","Cargando...");
   await loadCloudState();
-  const chA=applyPatches(), chB=applyAcctBackfill();
-  if(chA||chB){ try{ await pushCloudState(); }catch(e){} }
+  const chA=applyPatches(), chB=applyAcctBackfill(), chC=applyStackSeed();
+  if(chA||chB||chC){ try{ await pushCloudState(); }catch(e){} }
   renderWeekNav();
   renderAll();
   setTimeout(initGCal,900);
@@ -3722,7 +3807,7 @@ function renderFitness(){
     warmupEl.innerHTML=`<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);margin-bottom:4px;">Calentamiento/Movilidad</div>`+routine.warmup.map(w=>`<div class="warmup-item">${w}</div>`).join("");
   }else if(warmupEl){warmupEl.innerHTML="";}
   
-  renderExercises(ds,fd);renderMeals(ds,fd);renderSupplements(ds,fd);renderWater(ds,fd);renderCardio(ds,fd);renderFitnessRings(ds,fd);renderMealTemplateChips();renderFitWeekStrip();renderRoutineChips();renderIronWeek();
+  renderExercises(ds,fd);renderMeals(ds,fd);renderSupplements(ds,fd);renderWater(ds,fd);renderCardio(ds,fd);renderFitnessRings(ds,fd);renderMealTemplateChips();renderFitWeekStrip();renderRoutineChips();renderIronWeek();renderStack();
 }
 
 /* Fitness rings */
@@ -4845,6 +4930,236 @@ function migrateTasks(){
   if(!state.quotes)state.quotes=[];
 }
 
+/* ===== DAILY STACK ===== */
+function escH(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function migrateStack(){
+  if(!Array.isArray(state.stack))state.stack=[];
+  if(!state.stackLog||typeof state.stackLog!=="object")state.stackLog={};
+  if(!state.stackRange)state.stackRange="hoy";
+  if(!state.stackYM){const z=new Date();state.stackYM=z.getFullYear()+"-"+String(z.getMonth()+1).padStart(2,"0");}
+}
+function stackUid(){ return "s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function stackActiveOn(ds){
+  migrateStack();
+  return state.stack.filter(it=>it.active!==false && (!it.start || it.start<=ds));
+}
+function stackAppliedOn(ds){ return (state.stackLog||{})[ds]||[]; }
+function stackDayRatio(ds){
+  if(ds>TODAY_STR)return -1;
+  const act=stackActiveOn(ds); if(!act.length)return -1;
+  const ap=stackAppliedOn(ds);
+  let n=0; act.forEach(a=>{ if(ap.indexOf(a.id)>-1)n++; });
+  return n/act.length;
+}
+function stackDayCounts(ds){
+  const act=stackActiveOn(ds); const ap=stackAppliedOn(ds);
+  let n=0; act.forEach(a=>{ if(ap.indexOf(a.id)>-1)n++; });
+  return {done:n,total:act.length};
+}
+function stackDaysOn(it){
+  if(!it.start)return 0;
+  return Math.floor((parseDate(TODAY_STR)-parseDate(it.start))/86400000)+1;
+}
+function stackStreak(){
+  const d=new Date(TODAY);
+  if(stackDayRatio(TODAY_STR)<1)d.setDate(d.getDate()-1);
+  let n=0;
+  while(n<500){ if(stackDayRatio(dateStr(d))<1)break; n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+
+function toggleStack(id){
+  migrateStack();
+  const ds=fitDateStr();
+  const arr=(state.stackLog[ds]||[]).slice();
+  const i=arr.indexOf(id);
+  if(i>-1)arr.splice(i,1); else arr.push(id);
+  if(arr.length)state.stackLog[ds]=arr; else delete state.stackLog[ds];
+  saveState(); renderStack();
+}
+function addStackItem(){
+  migrateStack();
+  const n=document.getElementById("stack-name"), d=document.getElementById("stack-dose");
+  const name=(n.value||"").trim(); if(!name)return;
+  state.stack.push({id:stackUid(),name:name,dose:(d.value||"").trim(),start:fitDateStr(),active:true});
+  n.value=""; d.value=""; saveState(); renderStack();
+}
+function toggleStackActive(id){
+  migrateStack();
+  const it=state.stack.filter(x=>x.id===id)[0]; if(!it)return;
+  if(it.active===false){ it.active=true; it.start=fitDateStr(); }
+  else { it.active=false; }
+  saveState(); renderStack();
+}
+function removeStackItem(id){
+  migrateStack();
+  const it=state.stack.filter(x=>x.id===id)[0]; if(!it)return;
+  if(!confirm('Quitar "'+it.name+'" del stack? Se borra tambien su historial.'))return;
+  state.stack=state.stack.filter(x=>x.id!==id);
+  Object.keys(state.stackLog).forEach(d=>{
+    const a=state.stackLog[d].filter(x=>x!==id);
+    if(a.length)state.stackLog[d]=a; else delete state.stackLog[d];
+  });
+  saveState(); renderStack();
+}
+function setStackRange(r){ migrateStack(); state.stackRange=r; saveState(); renderStack(); }
+function stackMonthStep(k){
+  migrateStack();
+  const p=state.stackYM.split("-");
+  const d=new Date(Number(p[0]),Number(p[1])-1+k,1);
+  state.stackYM=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  saveState(); renderStack();
+}
+function stackSetYM(ym){ migrateStack(); state.stackYM=ym; saveState(); renderStack(); }
+
+function stackCell(ds,num){
+  const r=stackDayRatio(ds);
+  const c=stackDayCounts(ds);
+  let cls="year-day-cell";
+  if(r>=1)cls+=" done-full"; else if(r>0)cls+=" done-partial";
+  if(ds===TODAY_STR)cls+=" today-year";
+  const tip=c.total?(c.done+"/"+c.total):"sin stack";
+  return '<div class="'+cls+'">'+num+'<span class="wtt">'+tip+'</span></div>';
+}
+function stackMonthStats(yy,mm){
+  const nd=new Date(yy,mm,0).getDate();
+  let full=0,tot=0;
+  for(let d=1;d<=nd;d++){
+    const ds=yy+"-"+String(mm).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+    const r=stackDayRatio(ds);
+    if(r<0)continue; tot++; if(r>=1)full++;
+  }
+  return {full:full,tot:tot,pct:tot?Math.round(full/tot*100):0,nd:nd};
+}
+
+function renderStack(){
+  migrateStack();
+  const box=document.getElementById("stack-today"); if(!box)return;
+  const rng=state.stackRange||"hoy";
+  const ds=fitDateStr();
+  const sub=document.getElementById("stack-sub");
+
+  document.querySelectorAll("#stack-ranges .range-btn").forEach(b=>{
+    b.classList.toggle("active", b.dataset.srange===rng);
+    if(!b.__sw){ b.__sw=true; b.addEventListener("click",function(){ setStackRange(this.dataset.srange); }); }
+  });
+
+  const isCal=(rng==="7"||rng==="21"||rng==="30");
+  box.style.display = rng==="hoy"?"":"none";
+  document.getElementById("stack-cal-wrap").style.display = isCal?"":"none";
+  document.getElementById("stack-year-wrap").style.display = rng==="year"?"":"none";
+
+  if(rng==="hoy"){
+    const d=parseDate(ds);
+    sub.textContent = ds===TODAY_STR ? "Stack de hoy" : ("Stack del "+d.getDate()+" de "+MONTH_NAMES[d.getMonth()].toLowerCase());
+    const list=document.getElementById("stack-list"); list.innerHTML="";
+    if(!state.stack.length){
+      list.innerHTML='<div class="empty-note">Sin compuestos. Agrega lo que estés corriendo.</div>';
+    }else{
+      const ap=stackAppliedOn(ds);
+      state.stack.forEach(it=>{
+        const on=it.active!==false;
+        const done=ap.indexOf(it.id)>-1;
+        const days=stackDaysOn(it);
+        const div=document.createElement("div");
+        div.className="stack-item"+(on?"":" paused");
+        div.innerHTML='<div class="stack-check '+(done?"done":"")+'" onclick="toggleStack(\''+it.id+'\')">'+(done?"✓":"")+'</div>'
+          +'<div class="stack-name">'+escH(it.name)+'</div>'
+          +(it.dose?'<div class="stack-dose">'+escH(it.dose)+'</div>':"")
+          +(on&&days>0?'<div class="stack-day">día '+days+'</div>':"")
+          +'<button class="icon-btn-text" title="'+(on?"Pausar":"Reactivar")+'" onclick="toggleStackActive(\''+it.id+'\')">'+(on?"⏸":"▶")+'</button>'
+          +'<button class="icon-btn-text" title="Quitar" onclick="removeStackItem(\''+it.id+'\')">✕</button>';
+        list.appendChild(div);
+      });
+    }
+    const c=stackDayCounts(ds);
+    document.getElementById("stack-count").textContent=c.done+" de "+c.total+" aplicados";
+    const st=stackStreak();
+    document.getElementById("stack-streak").textContent = st>0 ? ("racha "+st+(st===1?" día":" días")) : "";
+  }
+
+  if(isCal){
+    const N=Number(rng);
+    sub.textContent="Constancia · últimos "+N+" días";
+    document.getElementById("stack-cal-head").innerHTML=DAY_NAMES.map(x=>'<div class="year-day-name">'+x+'</div>').join("");
+    const days=[];
+    for(let i=N-1;i>=0;i--){ const d=new Date(TODAY); d.setDate(TODAY.getDate()-i); days.push(d); }
+    const lead=(days[0].getDay()+6)%7;
+    let html="";
+    for(let i=0;i<lead;i++)html+='<div class="year-day-cell empty"></div>';
+    days.forEach(d=>{ html+=stackCell(dateStr(d),d.getDate()); });
+    document.getElementById("stack-cal").innerHTML=html;
+
+    let full=0,elig=0;
+    days.forEach(d=>{ const r=stackDayRatio(dateStr(d)); if(r<0)return; elig++; if(r>=1)full++; });
+    let rows="";
+    state.stack.forEach(it=>{
+      let hit=0,tot=0;
+      days.forEach(d=>{
+        const dd=dateStr(d);
+        if(it.start&&it.start>dd)return;
+        tot++; if(stackAppliedOn(dd).indexOf(it.id)>-1)hit++;
+      });
+      if(!tot)return;
+      if(it.active===false && !hit)return;
+      const pct=Math.round(hit/tot*100);
+      rows+='<div class="stack-adh-row"><div class="stack-adh-name">'+escH(it.name)+'</div>'
+        +'<div class="stack-adh-bar"><div class="stack-adh-fill" style="width:'+pct+'%"></div></div>'
+        +'<div class="stack-adh-val">'+hit+"/"+tot+'</div></div>';
+    });
+    document.getElementById("stack-adh").innerHTML=
+      (rows||'<div class="empty-note">Sin registros en este rango.</div>')
+      +'<div class="stack-foot"><span>'+full+" de "+elig+' días completos</span>'
+      +'<span class="stack-streak">'+(elig?Math.round(full/elig*100):0)+'% constancia</span></div>';
+  }
+
+  if(rng==="year"){
+    const p=state.stackYM.split("-");
+    const yy=Number(p[0]), mm=Number(p[1]);
+    sub.textContent="Año "+yy+" · mes por mes";
+    document.getElementById("stack-month-lbl").textContent=MONTH_NAMES[mm-1]+" "+yy;
+    document.getElementById("stack-ycal-head").innerHTML=DAY_NAMES.map(x=>'<div class="year-day-name">'+x+'</div>').join("");
+    const st=stackMonthStats(yy,mm);
+    const lead=(new Date(yy,mm-1,1).getDay()+6)%7;
+    let html="";
+    for(let i=0;i<lead;i++)html+='<div class="year-day-cell empty"></div>';
+    for(let d=1;d<=st.nd;d++){
+      html+=stackCell(yy+"-"+String(mm).padStart(2,"0")+"-"+String(d).padStart(2,"0"),d);
+    }
+    document.getElementById("stack-ycal").innerHTML=html;
+
+    let strip="";
+    for(let m=1;m<=12;m++){
+      const s=stackMonthStats(yy,m);
+      const ym=yy+"-"+String(m).padStart(2,"0");
+      strip+='<div class="stack-ym '+(ym===state.stackYM?"sel":"")+'" onclick="stackSetYM(\''+ym+'\')" title="'+MONTH_NAMES[m-1]+": "+s.full+"/"+s.tot+' días">'
+        +'<div class="stack-ym-bar"><div class="stack-ym-fill" style="height:'+(s.tot?Math.max(s.pct,3):0)+'%"></div></div>'
+        +'<div class="stack-ym-lbl">'+MONTH_SHORT[m-1]+'</div></div>';
+    }
+    document.getElementById("stack-year-strip").innerHTML=strip;
+    document.getElementById("stack-year-note").textContent = st.tot
+      ? (st.full+" de "+st.tot+" días completos en "+MONTH_NAMES[mm-1]+" ("+st.pct+"%). Toca un mes para abrirlo.")
+      : ("Sin registros en "+MONTH_NAMES[mm-1]+". Toca un mes para abrirlo.");
+  }
+}
+
+function applyStackSeed(){
+  if(!state)return false;
+  if(!state._patches)state._patches=[];
+  if(state._patches.indexOf("stack_seed_v1")>-1)return false;
+  migrateStack();
+  if(!state.stack.length){
+    const z=new Date();
+    const ds0=z.getFullYear()+"-"+String(z.getMonth()+1).padStart(2,"0")+"-"+String(z.getDate()).padStart(2,"0");
+    state.stack.push({id:stackUid(),name:"Selank",dose:"",start:ds0,active:true});
+    state.stack.push({id:stackUid(),name:"Retatrutide",dose:"",start:ds0,active:true});
+  }
+  state._patches.push("stack_seed_v1");
+  saveState();
+  return true;
+}
+
 function taskWeekGoal(){ return Number(state.taskWeekGoal||15); }
 function mondayOf(d){ const x=new Date(d); const w=(x.getDay()+6)%7; x.setDate(x.getDate()-w); return x; }
 function tasksDoneThisWeek(){
@@ -5474,7 +5789,7 @@ function migrateOldGoals() {
 
 /* ===== RENDER ALL ===== */
 function renderAll(){
-  const steps=[["renderFinanzas",renderFinanzas],["renderDeudas",renderDeudas],["renderHabits",renderHabits],["renderMetas",renderMetas],["renderMiniCal",renderMiniCal],["updateDatePill",updateDatePill],["renderCatChips",renderCatChips],["renderQuickTasks",renderQuickTasks],["renderIdeas",renderIdeas],["updateHabitsCounter",updateHabitsCounter],["renderBudget",renderBudget],["renderAvalanche",renderAvalanche],["renderDiary",renderDiary],["renderSplit",renderSplit],["renderReceivables",renderReceivables],["renderCapQuick",renderCapQuick],["renderAccounts",renderAccounts],["renderSavings",renderSavings],["renderBriefing",renderBriefing],["renderPerfStrip",renderPerfStrip],["renderMiniBudget",renderMiniBudget],["renderMiniDue",renderMiniDue],["renderBurn",renderBurn],["renderIronWeek",renderIronWeek],["renderTasksRing",renderTasksRing],["renderQuote",renderQuote],["renderStickies",renderStickies]];
+  const steps=[["renderFinanzas",renderFinanzas],["renderDeudas",renderDeudas],["renderHabits",renderHabits],["renderMetas",renderMetas],["renderMiniCal",renderMiniCal],["updateDatePill",updateDatePill],["renderCatChips",renderCatChips],["renderQuickTasks",renderQuickTasks],["renderIdeas",renderIdeas],["updateHabitsCounter",updateHabitsCounter],["renderBudget",renderBudget],["renderAvalanche",renderAvalanche],["renderDiary",renderDiary],["renderSplit",renderSplit],["renderReceivables",renderReceivables],["renderCapQuick",renderCapQuick],["renderAccounts",renderAccounts],["renderSavings",renderSavings],["renderBriefing",renderBriefing],["renderPerfStrip",renderPerfStrip],["renderMiniBudget",renderMiniBudget],["renderMiniDue",renderMiniDue],["renderBurn",renderBurn],["renderIronWeek",renderIronWeek],["renderTasksRing",renderTasksRing],["renderQuote",renderQuote],["renderStickies",renderStickies],["renderStack",renderStack]];
   steps.forEach(([n,fn])=>{try{fn();}catch(e){console.warn('render fallo:',n,e.message);}});
 }
 
@@ -5483,6 +5798,7 @@ document.getElementById("fin-date").value=TODAY_STR;
 document.getElementById("ref-date-input").value=TODAY_STR;
 wpYear=TODAY.getFullYear();
 migrateOldGoals();
+applyStackSeed();
 
 // Init: check Supabase session or run local
 (async function(){
