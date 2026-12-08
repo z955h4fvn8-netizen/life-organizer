@@ -935,6 +935,7 @@ header{border-bottom:1px solid var(--line-strong);}
 .stack-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-soft);}
 .stack-streak{font-weight:700;color:var(--gold);font-family:var(--mono);}
 .stack-cal-head,.stack-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;max-width:360px;margin-left:auto;margin-right:auto;}
+.stack-cal{position:relative;}
 .stack-cal-head{margin-bottom:4px;}
 .stack-cal .year-day-cell{font-size:10px;}
 .stack-cal .year-day-cell.empty{background:transparent;}
@@ -957,6 +958,48 @@ header{border-bottom:1px solid var(--line-strong);}
 .stack-ym-lbl{font-size:8px;color:var(--ink-muted);margin-top:4px;font-weight:700;letter-spacing:.03em;}
 .stack-ym.sel .stack-ym-lbl{color:var(--gold);}
 @media(max-width:560px){.stack-adh-name{flex:0 0 70px;}.stack-ym-lbl{font-size:7px;}.stack-ym-bar{height:32px;}.stack-month-lbl{min-width:108px;font-size:11px;}}
+/* ===== STACK · protocolo y detalle ===== */
+.stack-row{border-bottom:1px solid var(--line);}
+.stack-row:last-child{border-bottom:none;}
+.stack-row .stack-item{border-bottom:none;}
+.stack-proto{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--line-strong);
+  color:var(--ink-soft);cursor:pointer;flex:0 0 auto;white-space:nowrap;transition:all .12s;}
+.stack-proto:hover{border-color:var(--accent);color:var(--ink);}
+.stack-proto.due{border-color:var(--gold);color:var(--gold);}
+.stack-proto.hecho{border-color:var(--ring-exercise);color:var(--ring-exercise);}
+.stack-proto b{font-family:var(--mono);font-weight:700;}
+.stack-item.due .stack-check{border-color:var(--gold);}
+.stack-proto-edit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 10px 30px;}
+.stack-proto-edit select{font-size:11px;padding:5px 8px;border-radius:var(--radius-sm);border:1px solid var(--line-strong);
+  background:var(--surface-2);color:var(--ink);cursor:pointer;font-family:inherit;}
+.stack-proto-edit input{font-size:11px;padding:5px 7px;width:54px;border-radius:var(--radius-sm);
+  border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink);font-family:var(--mono);}
+.spe-u{font-size:10px;color:var(--ink-muted);}
+.spe-days{display:flex;gap:3px;}
+.spe-days span{font-size:10px;font-weight:700;width:24px;height:24px;display:flex;align-items:center;justify-content:center;
+  border-radius:6px;border:1px solid var(--line-strong);color:var(--ink-muted);cursor:pointer;transition:all .12s;}
+.spe-days span:hover{border-color:var(--accent);}
+.spe-days span.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+.stack-cell{cursor:pointer;}
+.year-day-cell.stack-miss{border:1px dashed var(--danger)!important;color:var(--danger);}
+.year-day-cell.stack-sel{outline:2px solid var(--accent);outline-offset:1px;}
+.stack-tip{min-width:124px;max-width:190px;display:none;flex-direction:column;gap:1px;text-align:left;padding:7px 9px;line-height:1.35;}
+.stack-cell:hover .stack-tip{display:flex;}
+.stack-tip b{font-size:10px;font-weight:700;color:var(--ink);}
+.stack-tip i{font-size:9px;font-style:normal;color:var(--ink-muted);margin-bottom:2px;}
+.stack-tip .tk{font-size:9px;color:var(--ring-exercise);font-weight:600;}
+.stack-tip .tm{font-size:9px;color:var(--danger);font-weight:600;}
+.stack-adh-proto{flex:0 0 auto;font-size:9px;font-weight:700;color:var(--ink-muted);min-width:52px;text-align:right;font-family:var(--mono);}
+.stack-adh-fill.low{background:var(--danger);}
+.stack-day-panel{margin-top:12px;padding:11px 12px;border-radius:var(--radius);background:var(--surface-2);border:1px solid var(--line-strong);}
+.sdp-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--ink);
+  text-transform:capitalize;margin-bottom:7px;}
+.sdp-row{display:flex;align-items:center;gap:9px;padding:5px 0;}
+.sdp-name{flex:1 1 auto;font-size:12px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sdp-name.miss{color:var(--danger);}
+.sdp-tag{flex:0 0 auto;font-size:9px;font-weight:700;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.05em;}
+@media(max-width:560px){.stack-proto-edit{padding-left:0;}.stack-adh-proto{min-width:42px;}}
+
 
 .perf-strip.dense .perf-pct{display:none;}
 .perf-strip.dense .perf-lbl{font-size:8px;}
@@ -4938,41 +4981,94 @@ function migrateStack(){
   if(!state.stackLog||typeof state.stackLog!=="object")state.stackLog={};
   if(!state.stackRange)state.stackRange="hoy";
   if(!state.stackYM){const z=new Date();state.stackYM=z.getFullYear()+"-"+String(z.getMonth()+1).padStart(2,"0");}
+  state.stack.forEach(it=>{ if(!it.proto)it.proto={mode:"libre"}; });
 }
 function stackUid(){ return "s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
-function stackActiveOn(ds){
+function dayDiff(a,b){ return Math.round((parseDate(b)-parseDate(a))/86400000); }
+function wIdx(ds){ return (parseDate(ds).getDay()+6)%7; }
+
+/* ---- protocolo ---- */
+const PROTO_MODES=[["libre","Registro libre"],["diario","Todos los días"],["semana","N veces por semana"],["cada","Cada N días"],["dias","Días fijos"]];
+function protoLabel(it){
+  const p=it.proto||{mode:"libre"};
+  if(p.mode==="diario")return "diario";
+  if(p.mode==="semana")return (p.n||3)+"×/sem";
+  if(p.mode==="cada")return "c/"+(p.n||5)+"d";
+  if(p.mode==="dias")return (p.days&&p.days.length)?p.days.slice().sort().map(i=>DAY_NAMES[i]).join("·"):"días fijos";
+  return "sin pauta";
+}
+function stackWeekHits(it,ds){
+  const m=mondayOf(parseDate(ds)); let n=0;
+  for(let i=0;i<7;i++){ const d=new Date(m); d.setDate(m.getDate()+i);
+    if(((state.stackLog||{})[dateStr(d)]||[]).indexOf(it.id)>-1)n++; }
+  return n;
+}
+function stackDatesApplied(id){
+  const out=[];
+  Object.keys(state.stackLog||{}).forEach(d=>{ if(state.stackLog[d].indexOf(id)>-1)out.push(d); });
+  return out.sort();
+}
+/* true = tocaba ese día · false = no tocaba · null = sin día fijo (cuota o libre) */
+function stackDueOn(it,ds){
+  if(it.active===false)return false;
+  if(it.start&&it.start>ds)return false;
+  const p=it.proto||{mode:"libre"};
+  if(p.mode==="diario")return true;
+  if(p.mode==="dias")return !!(p.days&&p.days.indexOf(wIdx(ds))>-1);
+  if(p.mode==="cada"){
+    const n=Math.max(1,Number(p.n||5));
+    const prev=stackDatesApplied(it.id).filter(d=>d<ds);
+    if(prev.length)return dayDiff(prev[prev.length-1],ds)>=n;
+    return it.start ? (dayDiff(it.start,ds)%n===0) : false;
+  }
+  return null;
+}
+function stackDayInfo(ds){
   migrateStack();
-  return state.stack.filter(it=>it.active!==false && (!it.start || it.start<=ds));
-}
-function stackAppliedOn(ds){ return (state.stackLog||{})[ds]||[]; }
-function stackDayRatio(ds){
-  if(ds>TODAY_STR)return -1;
-  const act=stackActiveOn(ds); if(!act.length)return -1;
-  const ap=stackAppliedOn(ds);
-  let n=0; act.forEach(a=>{ if(ap.indexOf(a.id)>-1)n++; });
-  return n/act.length;
-}
-function stackDayCounts(ds){
-  const act=stackActiveOn(ds); const ap=stackAppliedOn(ds);
-  let n=0; act.forEach(a=>{ if(ap.indexOf(a.id)>-1)n++; });
-  return {done:n,total:act.length};
+  const ap=(state.stackLog||{})[ds]||[];
+  const due=[],done=[],missed=[],extra=[],off=[];
+  state.stack.forEach(it=>{
+    if(it.start&&it.start>ds)return;
+    const d=stackDueOn(it,ds);
+    const hit=ap.indexOf(it.id)>-1;
+    if(d===true){ due.push(it); if(hit)done.push(it); else missed.push(it); }
+    else if(hit){ done.push(it); off.push(it); if(d===false)extra.push(it); }
+  });
+  const total=due.length+off.length;
+  const ratio=(ds>TODAY_STR||!total)?-1:(done.length/total);
+  return {due:due,done:done,missed:missed,extra:extra,off:off,total:total,ratio:ratio,ap:ap};
 }
 function stackDaysOn(it){
   if(!it.start)return 0;
-  return Math.floor((parseDate(TODAY_STR)-parseDate(it.start))/86400000)+1;
+  return dayDiff(it.start,TODAY_STR)+1;
 }
 function stackStreak(){
-  const d=new Date(TODAY);
-  if(stackDayRatio(TODAY_STR)<1)d.setDate(d.getDate()-1);
-  let n=0;
-  while(n<500){ if(stackDayRatio(dateStr(d))<1)break; n++; d.setDate(d.getDate()-1); }
+  const d=new Date(TODAY); let n=0,guard=0;
+  while(guard++<500){
+    const i=stackDayInfo(dateStr(d));
+    if(i.ratio<0){ d.setDate(d.getDate()-1); continue; }
+    if(i.ratio<1){ if(dateStr(d)===TODAY_STR){ d.setDate(d.getDate()-1); continue; } break; }
+    n++; d.setDate(d.getDate()-1);
+  }
   return n;
 }
+/* dosis esperadas de un compuesto en una lista de fechas */
+function stackExpected(it,days){
+  const p=it.proto||{mode:"libre"};
+  const elig=days.filter(ds=>!(it.start&&it.start>ds));
+  if(!elig.length)return 0;
+  if(p.mode==="libre")return -1;
+  if(p.mode==="semana")return Math.max(1,Math.round(elig.length/7*Math.max(1,Number(p.n||3))));
+  let n=0; elig.forEach(ds=>{ if(stackDueOn(it,ds)===true)n++; });
+  const hits=elig.filter(ds=>((state.stackLog||{})[ds]||[]).indexOf(it.id)>-1).length;
+  return Math.max(n,hits);
+}
 
-function toggleStack(id){
+/* ---- acciones ---- */
+function toggleStack(id,ds){
   migrateStack();
-  const ds=fitDateStr();
-  const arr=(state.stackLog[ds]||[]).slice();
+  ds=ds||fitDateStr();
+  const arr=((state.stackLog||{})[ds]||[]).slice();
   const i=arr.indexOf(id);
   if(i>-1)arr.splice(i,1); else arr.push(id);
   if(arr.length)state.stackLog[ds]=arr; else delete state.stackLog[ds];
@@ -4982,14 +5078,14 @@ function addStackItem(){
   migrateStack();
   const n=document.getElementById("stack-name"), d=document.getElementById("stack-dose");
   const name=(n.value||"").trim(); if(!name)return;
-  state.stack.push({id:stackUid(),name:name,dose:(d.value||"").trim(),start:fitDateStr(),active:true});
-  n.value=""; d.value=""; saveState(); renderStack();
+  const it={id:stackUid(),name:name,dose:(d.value||"").trim(),start:fitDateStr(),active:true,proto:{mode:"libre"}};
+  state.stack.push(it);
+  n.value=""; d.value=""; state.stackEdit=it.id; saveState(); renderStack();
 }
 function toggleStackActive(id){
   migrateStack();
   const it=state.stack.filter(x=>x.id===id)[0]; if(!it)return;
-  if(it.active===false){ it.active=true; it.start=fitDateStr(); }
-  else { it.active=false; }
+  if(it.active===false){ it.active=true; it.start=fitDateStr(); } else { it.active=false; }
   saveState(); renderStack();
 }
 function removeStackItem(id){
@@ -5001,38 +5097,91 @@ function removeStackItem(id){
     const a=state.stackLog[d].filter(x=>x!==id);
     if(a.length)state.stackLog[d]=a; else delete state.stackLog[d];
   });
+  if(state.stackEdit===id)state.stackEdit=null;
   saveState(); renderStack();
 }
-function setStackRange(r){ migrateStack(); state.stackRange=r; saveState(); renderStack(); }
+function stackEditProto(id){ migrateStack(); state.stackEdit=(state.stackEdit===id)?null:id; renderStack(); }
+function stackSetMode(id,mode){
+  migrateStack();
+  const it=state.stack.filter(x=>x.id===id)[0]; if(!it)return;
+  const old=it.proto||{};
+  it.proto={mode:mode};
+  if(mode==="semana")it.proto.n=old.n||3;
+  if(mode==="cada")it.proto.n=old.n||5;
+  if(mode==="dias")it.proto.days=old.days||[0,2,4];
+  saveState(); renderStack();
+}
+function stackSetN(id,v){
+  migrateStack();
+  const it=state.stack.filter(x=>x.id===id)[0]; if(!it)return;
+  it.proto.n=Math.max(1,Math.min(30,Number(v)||1));
+  saveState(); renderStack();
+}
+function stackToggleDay(id,i){
+  migrateStack();
+  const it=state.stack.filter(x=>x.id===id)[0]; if(!it)return;
+  const ds=(it.proto.days||[]).slice();
+  const k=ds.indexOf(i);
+  if(k>-1)ds.splice(k,1); else ds.push(i);
+  it.proto.days=ds.sort(function(a,b){return a-b;});
+  saveState(); renderStack();
+}
+function setStackRange(r){ migrateStack(); state.stackRange=r; state.stackDay=null; saveState(); renderStack(); }
 function stackMonthStep(k){
   migrateStack();
   const p=state.stackYM.split("-");
   const d=new Date(Number(p[0]),Number(p[1])-1+k,1);
   state.stackYM=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
-  saveState(); renderStack();
+  state.stackDay=null; saveState(); renderStack();
 }
-function stackSetYM(ym){ migrateStack(); state.stackYM=ym; saveState(); renderStack(); }
+function stackSetYM(ym){ migrateStack(); state.stackYM=ym; state.stackDay=null; saveState(); renderStack(); }
+function stackOpenDay(ds){ migrateStack(); state.stackDay=(state.stackDay===ds)?null:ds; renderStack(); }
 
+/* ---- celdas ---- */
 function stackCell(ds,num){
-  const r=stackDayRatio(ds);
-  const c=stackDayCounts(ds);
-  let cls="year-day-cell";
-  if(r>=1)cls+=" done-full"; else if(r>0)cls+=" done-partial";
+  const i=stackDayInfo(ds);
+  let cls="year-day-cell stack-cell";
+  if(i.ratio>=1)cls+=" done-full";
+  else if(i.ratio>0)cls+=" done-partial";
+  else if(i.missed.length)cls+=" stack-miss";
   if(ds===TODAY_STR)cls+=" today-year";
-  const tip=c.total?(c.done+"/"+c.total):"sin stack";
-  return '<div class="'+cls+'">'+num+'<span class="wtt">'+tip+'</span></div>';
+  if(state.stackDay===ds)cls+=" stack-sel";
+  const d=parseDate(ds);
+  let tip='<b>'+DAY_NAMES[wIdx(ds)]+" "+d.getDate()+" "+MONTH_SHORT[d.getMonth()].toLowerCase()+'</b>';
+  if(i.total)tip+='<i>'+i.done.length+" de "+i.total+" aplicadas</i>";
+  else tip+='<i>nada programado</i>';
+  i.done.forEach(it=>{ tip+='<span class="tk">✓ '+escH(it.name)+(i.extra.indexOf(it)>-1?" ·extra":"")+'</span>'; });
+  i.missed.forEach(it=>{ tip+='<span class="tm">✗ '+escH(it.name)+'</span>'; });
+  return '<div class="'+cls+'" onclick="stackOpenDay(\''+ds+'\')">'+num+'<span class="wtt stack-tip">'+tip+'</span></div>';
 }
 function stackMonthStats(yy,mm){
   const nd=new Date(yy,mm,0).getDate();
   let full=0,tot=0;
   for(let d=1;d<=nd;d++){
-    const ds=yy+"-"+String(mm).padStart(2,"0")+"-"+String(d).padStart(2,"0");
-    const r=stackDayRatio(ds);
-    if(r<0)continue; tot++; if(r>=1)full++;
+    const i=stackDayInfo(yy+"-"+String(mm).padStart(2,"0")+"-"+String(d).padStart(2,"0"));
+    if(i.ratio<0)continue; tot++; if(i.ratio>=1)full++;
   }
   return {full:full,tot:tot,pct:tot?Math.round(full/tot*100):0,nd:nd};
 }
+function stackDayPanel(ds){
+  if(!ds)return "";
+  const i=stackDayInfo(ds);
+  const d=parseDate(ds);
+  let rows="";
+  state.stack.forEach(it=>{
+    if(it.start&&it.start>ds)return;
+    const hit=i.ap.indexOf(it.id)>-1;
+    const due=stackDueOn(it,ds)===true;
+    rows+='<div class="sdp-row"><div class="stack-check '+(hit?"done":"")+'" onclick="toggleStack(\''+it.id+'\',\''+ds+'\')">'+(hit?"✓":"")+'</div>'
+      +'<div class="sdp-name'+(hit?"":(due?" miss":""))+'">'+escH(it.name)+'</div>'
+      +'<div class="sdp-tag">'+(due?(hit?"programada":"tocaba"):(hit&&stackDueOn(it,ds)===false?"extra":protoLabel(it)))+'</div></div>';
+  });
+  if(!rows)rows='<div class="empty-note">Nada en el stack ese día.</div>';
+  return '<div class="stack-day-panel"><div class="sdp-head"><span>'+DAY_NAMES[wIdx(ds)]+" "+d.getDate()+" "+MONTH_NAMES[d.getMonth()].toLowerCase()
+    +'</span><button class="icon-btn-text" onclick="stackOpenDay(\''+ds+'\')">✕</button></div>'+rows+'</div>';
+}
 
+/* ---- render ---- */
 function renderStack(){
   migrateStack();
   const box=document.getElementById("stack-today"); if(!box)return;
@@ -5051,67 +5200,81 @@ function renderStack(){
   document.getElementById("stack-year-wrap").style.display = rng==="year"?"":"none";
 
   if(rng==="hoy"){
-    const d=parseDate(ds);
-    sub.textContent = ds===TODAY_STR ? "Stack de hoy" : ("Stack del "+d.getDate()+" de "+MONTH_NAMES[d.getMonth()].toLowerCase());
+    const dd=parseDate(ds);
+    sub.textContent = ds===TODAY_STR ? "Stack de hoy" : ("Stack del "+dd.getDate()+" de "+MONTH_NAMES[dd.getMonth()].toLowerCase());
+    const info=stackDayInfo(ds);
     const list=document.getElementById("stack-list"); list.innerHTML="";
     if(!state.stack.length){
       list.innerHTML='<div class="empty-note">Sin compuestos. Agrega lo que estés corriendo.</div>';
     }else{
-      const ap=stackAppliedOn(ds);
       state.stack.forEach(it=>{
         const on=it.active!==false;
-        const done=ap.indexOf(it.id)>-1;
+        const hit=info.ap.indexOf(it.id)>-1;
+        const due=stackDueOn(it,ds)===true;
         const days=stackDaysOn(it);
-        const div=document.createElement("div");
-        div.className="stack-item"+(on?"":" paused");
-        div.innerHTML='<div class="stack-check '+(done?"done":"")+'" onclick="toggleStack(\''+it.id+'\')">'+(done?"✓":"")+'</div>'
+        const quotaOk=((it.proto||{}).mode==="semana")&&stackWeekHits(it,ds)>=Number(it.proto.n||3);
+        const wrap=document.createElement("div"); wrap.className="stack-row";
+        let h='<div class="stack-item'+(on?"":" paused")+(due&&!hit?" due":"")+'">'
+          +'<div class="stack-check '+(hit?"done":"")+'" onclick="toggleStack(\''+it.id+'\')">'+(hit?"✓":"")+'</div>'
           +'<div class="stack-name">'+escH(it.name)+'</div>'
           +(it.dose?'<div class="stack-dose">'+escH(it.dose)+'</div>':"")
+          +'<div class="stack-proto'+(hit?" hecho":(due?" due":(quotaOk?" hecho":"")))+'" onclick="stackEditProto(\''+it.id+'\')" title="Cambiar protocolo">'+protoLabel(it)
+            +((it.proto||{}).mode==="semana"?' <b>'+stackWeekHits(it,ds)+'/'+Number(it.proto.n||3)+'</b>':"")+'</div>'
           +(on&&days>0?'<div class="stack-day">día '+days+'</div>':"")
           +'<button class="icon-btn-text" title="'+(on?"Pausar":"Reactivar")+'" onclick="toggleStackActive(\''+it.id+'\')">'+(on?"⏸":"▶")+'</button>'
-          +'<button class="icon-btn-text" title="Quitar" onclick="removeStackItem(\''+it.id+'\')">✕</button>';
-        list.appendChild(div);
+          +'<button class="icon-btn-text" title="Quitar" onclick="removeStackItem(\''+it.id+'\')">✕</button></div>';
+        if(state.stackEdit===it.id){
+          const p=it.proto||{mode:"libre"};
+          h+='<div class="stack-proto-edit"><select onchange="stackSetMode(\''+it.id+'\',this.value)">'
+            +PROTO_MODES.map(m=>'<option value="'+m[0]+'"'+(p.mode===m[0]?" selected":"")+'>'+m[1]+'</option>').join("")+'</select>';
+          if(p.mode==="semana")h+='<input type="number" min="1" max="7" value="'+(p.n||3)+'" onchange="stackSetN(\''+it.id+'\',this.value)"><span class="spe-u">veces por semana</span>';
+          if(p.mode==="cada")h+='<input type="number" min="1" max="30" value="'+(p.n||5)+'" onchange="stackSetN(\''+it.id+'\',this.value)"><span class="spe-u">días entre dosis</span>';
+          if(p.mode==="dias")h+='<div class="spe-days">'+DAY_NAMES.map((n2,i2)=>'<span class="'+((p.days||[]).indexOf(i2)>-1?"on":"")+'" onclick="stackToggleDay(\''+it.id+'\','+i2+')">'+n2+'</span>').join("")+'</div>';
+          h+='<button class="icon-btn-text" onclick="stackEditProto(\''+it.id+'\')">✓</button></div>';
+        }
+        wrap.innerHTML=h; list.appendChild(wrap);
       });
     }
-    const c=stackDayCounts(ds);
-    document.getElementById("stack-count").textContent=c.done+" de "+c.total+" aplicados";
+    const prog=info.due.length;
+    document.getElementById("stack-count").textContent = prog
+      ? ((prog-info.missed.length)+" de "+prog+" programadas"+(info.extra.length?" · "+info.extra.length+" extra":""))
+      : (info.done.length?(info.done.length+" registradas · nada programado"):"nada programado hoy");
     const st=stackStreak();
     document.getElementById("stack-streak").textContent = st>0 ? ("racha "+st+(st===1?" día":" días")) : "";
   }
 
   if(isCal){
     const N=Number(rng);
-    sub.textContent="Constancia · últimos "+N+" días";
+    sub.textContent="Adherencia · últimos "+N+" días";
     document.getElementById("stack-cal-head").innerHTML=DAY_NAMES.map(x=>'<div class="year-day-name">'+x+'</div>').join("");
     const days=[];
-    for(let i=N-1;i>=0;i--){ const d=new Date(TODAY); d.setDate(TODAY.getDate()-i); days.push(d); }
-    const lead=(days[0].getDay()+6)%7;
+    for(let i=N-1;i>=0;i--){ const d=new Date(TODAY); d.setDate(TODAY.getDate()-i); days.push(dateStr(d)); }
+    const lead=wIdx(days[0]);
     let html="";
     for(let i=0;i<lead;i++)html+='<div class="year-day-cell empty"></div>';
-    days.forEach(d=>{ html+=stackCell(dateStr(d),d.getDate()); });
+    days.forEach(x=>{ html+=stackCell(x,parseDate(x).getDate()); });
     document.getElementById("stack-cal").innerHTML=html;
 
-    let full=0,elig=0;
-    days.forEach(d=>{ const r=stackDayRatio(dateStr(d)); if(r<0)return; elig++; if(r>=1)full++; });
+    let full=0,elig=0,miss=0;
+    days.forEach(x=>{ const i=stackDayInfo(x); if(i.ratio<0)return; elig++; if(i.ratio>=1)full++; miss+=i.missed.length; });
     let rows="";
     state.stack.forEach(it=>{
-      let hit=0,tot=0;
-      days.forEach(d=>{
-        const dd=dateStr(d);
-        if(it.start&&it.start>dd)return;
-        tot++; if(stackAppliedOn(dd).indexOf(it.id)>-1)hit++;
-      });
-      if(!tot)return;
-      if(it.active===false && !hit)return;
-      const pct=Math.round(hit/tot*100);
+      const hits=days.filter(x=>((state.stackLog||{})[x]||[]).indexOf(it.id)>-1).length;
+      const exp=stackExpected(it,days);
+      if(exp===0&&!hits)return;
+      if(it.active===false&&!hits)return;
+      const free=(exp<0);
+      const pct=free?100:Math.min(100,Math.round(hits/Math.max(exp,1)*100));
       rows+='<div class="stack-adh-row"><div class="stack-adh-name">'+escH(it.name)+'</div>'
-        +'<div class="stack-adh-bar"><div class="stack-adh-fill" style="width:'+pct+'%"></div></div>'
-        +'<div class="stack-adh-val">'+hit+"/"+tot+'</div></div>';
+        +'<div class="stack-adh-proto">'+protoLabel(it)+'</div>'
+        +'<div class="stack-adh-bar"><div class="stack-adh-fill'+(!free&&pct<70?" low":"")+'" style="width:'+pct+'%"></div></div>'
+        +'<div class="stack-adh-val">'+hits+(free?" dosis":"/"+exp)+'</div></div>';
     });
     document.getElementById("stack-adh").innerHTML=
       (rows||'<div class="empty-note">Sin registros en este rango.</div>')
-      +'<div class="stack-foot"><span>'+full+" de "+elig+' días completos</span>'
-      +'<span class="stack-streak">'+(elig?Math.round(full/elig*100):0)+'% constancia</span></div>';
+      +'<div class="stack-foot"><span>'+full+" de "+elig+' días cumplidos'+(miss?" · "+miss+" dosis saltadas":"")+'</span>'
+      +'<span class="stack-streak">'+(elig?Math.round(full/elig*100):0)+'% adherencia</span></div>'
+      +stackDayPanel(state.stackDay);
   }
 
   if(rng==="year"){
@@ -5138,26 +5301,39 @@ function renderStack(){
         +'<div class="stack-ym-lbl">'+MONTH_SHORT[m-1]+'</div></div>';
     }
     document.getElementById("stack-year-strip").innerHTML=strip;
-    document.getElementById("stack-year-note").textContent = st.tot
-      ? (st.full+" de "+st.tot+" días completos en "+MONTH_NAMES[mm-1]+" ("+st.pct+"%). Toca un mes para abrirlo.")
-      : ("Sin registros en "+MONTH_NAMES[mm-1]+". Toca un mes para abrirlo.");
+    document.getElementById("stack-year-note").innerHTML = (st.tot
+      ? (st.full+" de "+st.tot+" días cumplidos en "+MONTH_NAMES[mm-1]+" ("+st.pct+"%). Toca un día para ver el detalle.")
+      : ("Sin registros en "+MONTH_NAMES[mm-1]+". Toca un mes para abrirlo."))
+      + stackDayPanel(state.stackDay);
   }
 }
 
 function applyStackSeed(){
   if(!state)return false;
   if(!state._patches)state._patches=[];
-  if(state._patches.indexOf("stack_seed_v1")>-1)return false;
-  migrateStack();
-  if(!state.stack.length){
-    const z=new Date();
-    const ds0=z.getFullYear()+"-"+String(z.getMonth()+1).padStart(2,"0")+"-"+String(z.getDate()).padStart(2,"0");
-    state.stack.push({id:stackUid(),name:"Selank",dose:"",start:ds0,active:true});
-    state.stack.push({id:stackUid(),name:"Retatrutide",dose:"",start:ds0,active:true});
+  let ch=false;
+  if(state._patches.indexOf("stack_seed_v1")<0){
+    migrateStack();
+    if(!state.stack.length){
+      const z=new Date();
+      const ds0=z.getFullYear()+"-"+String(z.getMonth()+1).padStart(2,"0")+"-"+String(z.getDate()).padStart(2,"0");
+      state.stack.push({id:stackUid(),name:"Selank",dose:"",start:ds0,active:true,proto:{mode:"libre"}});
+      state.stack.push({id:stackUid(),name:"Retatrutide",dose:"",start:ds0,active:true,proto:{mode:"libre"}});
+    }
+    state._patches.push("stack_seed_v1"); ch=true;
   }
-  state._patches.push("stack_seed_v1");
-  saveState();
-  return true;
+  if(state._patches.indexOf("stack_proto_v1")<0){
+    migrateStack();
+    state.stack.forEach(it=>{
+      if(it.proto&&it.proto.mode!=="libre")return;
+      const n=(it.name||"").toLowerCase();
+      if(n.indexOf("selank")>-1)it.proto={mode:"semana",n:3};
+      else if(n.indexOf("reta")>-1)it.proto={mode:"cada",n:5};
+    });
+    state._patches.push("stack_proto_v1"); ch=true;
+  }
+  if(ch)saveState();
+  return ch;
 }
 
 function taskWeekGoal(){ return Number(state.taskWeekGoal||15); }
