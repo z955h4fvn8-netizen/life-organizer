@@ -80,55 +80,66 @@
   --mono:"SF Mono","Menlo",monospace;
 }
 :root[data-theme="light"]{
-  /* ===== PAPEL — el mismo lujo contenido, en claro ===== */
-  --bg:#F2F0EB;
-  --bg-2:#EAE7E0;
-  --surface:#FFFFFF;
-  --surface-2:#F6F4EF;
-  --surface-3:#E7E3DB;
+  /* ===== PAPEL — mismo eje cálido que el oscuro, no una inversión =====
+     Regla: un solo eje de tono (~42°). Nada de blanco puro contra beige:
+     el papel es el fondo y las tarjetas son el papel más claro, nunca #FFF. */
+  --bg:#EDEAE3;          /* el suelo */
+  --bg-2:#E6E2D9;
+  --surface:#F7F5F0;     /* tarjetas: más claras que el suelo, no blancas */
+  --surface-2:#EFECE4;   /* campos y píldoras: hundidas */
+  --surface-3:#E2DED4;   /* seleccionado */
 
-  --ink:#1B1917;
-  --ink-soft:#6E6A62;
-  --ink-muted:#A8A399;
-  --line:rgba(27,25,23,0.075);
-  --line-strong:rgba(27,25,23,0.16);
+  /* Tinta cálida, nunca negro puro: el negro sobre papel corta demasiado */
+  --ink:#211F1B;
+  --ink-soft:#6A6459;
+  --ink-muted:#7D7569;
+  --line:rgba(33,31,27,0.09);
+  --line-strong:rgba(33,31,27,0.17);
 
-  --accent:#4A443A;
-  --accent-dim:#9A948A;
-  --accent-soft:rgba(74,68,58,0.07);
-  --accent-mid:rgba(74,68,58,0.22);
+  /* El platino del oscuro es un neutro CLARO; su equivalente aquí es un
+     taupe profundo — material, no un bloque negro */
+  --accent:#5C5346;
+  --accent-dim:#A39B8D;
+  --accent-soft:rgba(92,83,70,0.08);
+  --accent-mid:rgba(92,83,70,0.24);
 
-  --ring-move:#C2283F;
-  --ring-exercise:#2E8B57;
-  --ring-stand:#2D7F9E;
+  /* Sobre fondo claro el color pesa más: baja el croma, sube la profundidad.
+     Todos por encima de 4.5:1 contra la tarjeta. */
+  --ring-move:#A82D42;
+  --ring-exercise:#2F7A52;
+  --ring-stand:#2C7391;
 
-  --gold:#8A7238;
-  --gold-soft:rgba(138,114,56,0.13);
-  --danger:#A32D3C;
-  --danger-soft:rgba(163,45,60,0.11);
-  --indigo:#4E5070;
-  --indigo-soft:rgba(78,80,112,0.11);
-  --pink:#A32D3C;
-  --pink-soft:rgba(163,45,60,0.11);
-  --blue:#3B5A66;
-  --blue-soft:rgba(59,90,102,0.11);
-  --orange:#8A7238;
-  --orange-soft:rgba(138,114,56,0.13);
-  --teal:#3B5A66;
-  --teal-soft:rgba(59,90,102,0.11);
+  --gold:#7A6630;
+  --gold-soft:rgba(122,102,48,0.10);
+  --danger:#993040;
+  --danger-soft:rgba(153,48,64,0.09);
+  --indigo:#4B4D63;
+  --indigo-soft:rgba(75,77,99,0.09);
+  --pink:#993040;
+  --pink-soft:rgba(153,48,64,0.09);
+  --blue:#3D5A66;
+  --blue-soft:rgba(61,90,102,0.09);
+  --orange:#7A6630;
+  --orange-soft:rgba(122,102,48,0.10);
+  --teal:#3D5A66;
+  --teal-soft:rgba(61,90,102,0.09);
 
-  --on-accent:#FAF9F6;
-  --header-bg:rgba(255,255,255,0.86);
-  --shadow-lg:0 16px 44px rgba(27,25,23,.15);
-  --scrim:rgba(27,25,23,.45);
-  --inset:rgba(27,25,23,.10);
-  --grad-capture:linear-gradient(180deg,#FFFFFF,#F6F4EF);
-  --grad-iron:linear-gradient(170deg,#FFFFFF 0%,#F1EEE8 100%);
-  --grad-brief:linear-gradient(180deg,#FFFFFF,#F6F4EF);
-  --track-neutral:rgba(27,25,23,0.11);
-  --track-move:rgba(194,40,63,0.20);
-  --track-ex:rgba(46,139,87,0.20);
-  --track-stand:rgba(45,127,158,0.20);
+  --on-accent:#F7F5F0;
+  --header-bg:rgba(237,234,227,0.82);   /* el header es papel, no vidrio blanco */
+  --shadow-lg:0 10px 34px rgba(33,31,27,.11);
+  --scrim:rgba(33,31,27,.42);
+  --inset:rgba(33,31,27,.09);
+
+  /* Sobre papel los degradados casi no se mueven: 2-3%, no 10% */
+  --grad-capture:linear-gradient(180deg,#F9F7F3,#F1EEE7);
+  --grad-iron:linear-gradient(170deg,#F9F7F3 0%,#EFEBE3 100%);
+  --grad-brief:linear-gradient(180deg,#F9F7F3,#F2EFE8);
+
+  /* Pistas de los anillos: tinte del propio tono, no gris */
+  --track-neutral:rgba(33,31,27,0.09);
+  --track-move:rgba(168,45,66,0.14);
+  --track-ex:rgba(47,122,82,0.14);
+  --track-stand:rgba(44,115,145,0.14);
   color-scheme:light;
 }
 
@@ -201,7 +212,7 @@ nav button:not(.active):hover{background:var(--surface-2);color:var(--ink);}
   border:1px solid var(--line);border-radius:99px;padding:5px 13px;cursor:pointer;white-space:nowrap;
   transition:all .15s;display:flex;gap:7px;align-items:center;}
 .sub-btn:hover{border-color:var(--accent);color:var(--ink);}
-.sub-btn.active{background:var(--ink);color:var(--on-accent);border-color:var(--ink);}
+.sub-btn.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent);}
 .sub-btn .dot{width:6px;height:6px;border-radius:99px;background:var(--ink-soft);flex:none;}
 .sub-btn.t-debito .dot{background:var(--ring-stand);}
 .sub-btn.t-credito .dot{background:var(--ring-move);}
@@ -2984,7 +2995,7 @@ function applyTheme(){
   const dark = pref==="dark" || (pref==="auto" && systemDark());
   document.documentElement.setAttribute("data-theme", dark?"dark":"light");
   const m=document.querySelector('meta[name="theme-color"]');
-  if(m)m.setAttribute("content", dark?"#070707":"#F2F0EB");
+  if(m)m.setAttribute("content", dark?"#070707":"#EDEAE3");
   document.querySelectorAll("#theme-toggle button").forEach(b=>{
     b.classList.toggle("active", b.dataset.themeSet===pref);
   });
