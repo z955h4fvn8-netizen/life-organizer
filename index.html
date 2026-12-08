@@ -885,6 +885,44 @@ header{border-bottom:1px solid var(--line-strong);}
   background:var(--surface-3);color:var(--ink);font-family:var(--mono);text-align:right;}
 
 
+/* ===== BLOQUE SUPERIOR: FRASE + TAREAS ===== */
+.home-top{display:grid;grid-template-columns:272px 1fr;gap:14px;margin-bottom:14px;}
+@media(max-width:820px){
+  .home-top{grid-template-columns:1fr;}
+  .home-top .ht-tasks{order:1;}
+  .home-top .ht-side{order:2;}
+}
+
+/* post-it */
+.postit{background:var(--grad-brief);border:1px solid var(--line-strong);border-radius:var(--radius);
+  padding:15px 16px 13px;position:relative;margin-bottom:10px;}
+.postit-kicker{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;
+  color:var(--accent);margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.postit-quote{font-size:14px;line-height:1.5;font-weight:300;letter-spacing:.1px;}
+.postit-src{font-size:10.5px;color:var(--ink-soft);margin-top:9px;font-family:var(--mono);}
+.postit-next{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border:none;
+  background:transparent;color:var(--ink-muted);cursor:pointer;padding:0;transition:color .15s;}
+.postit-next:hover{color:var(--accent);}
+
+/* notas fijas del usuario */
+.sticky{background:var(--accent-soft);border:1px solid var(--accent-mid);border-left:3px solid var(--accent);
+  border-radius:var(--radius-sm);padding:10px 26px 10px 11px;position:relative;margin-bottom:7px;
+  font-size:12.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;}
+.sticky-del{position:absolute;top:6px;right:6px;background:transparent;border:none;color:var(--ink-muted);
+  cursor:pointer;font-size:11px;line-height:1;padding:2px;opacity:0;transition:opacity .15s,color .15s;}
+.sticky:hover .sticky-del{opacity:1;}
+.sticky-del:hover{color:var(--ring-move);}
+
+/* rangos de rendimiento */
+.range-btns{display:flex;gap:3px;}
+.range-btn{font-size:10px;font-weight:700;padding:4px 9px;border-radius:99px;cursor:pointer;
+  border:1px solid var(--line-strong);background:transparent;color:var(--ink-soft);transition:all .15s;font-family:var(--mono);}
+.range-btn:hover{border-color:var(--accent);color:var(--ink);}
+.range-btn.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+.perf-strip.dense .perf-pct{display:none;}
+.perf-strip.dense .perf-lbl{font-size:8px;}
+.perf-strip.very-dense .perf-lbl{display:none;}
+
 /* ===== IRON WEEK ===== */
 .iron-week{background:var(--grad-iron);border:1px solid var(--line-strong);
   border-radius:var(--radius);padding:20px 22px;margin-bottom:14px;position:relative;overflow:hidden;}
@@ -1030,6 +1068,39 @@ input:focus,select:focus{outline:none;border-color:var(--accent)!important;box-s
     </div>
   </div>
 
+  <!-- FRASE DEL DIA + TAREAS -->
+  <div class="home-top">
+    <div class="ht-side">
+      <div class="postit">
+        <div class="postit-kicker">
+          <span>Frase del día</span>
+          <button class="postit-next" onclick="nextQuote()" title="Ver otra">otra ↻</button>
+        </div>
+        <div class="postit-quote" id="quote-text"></div>
+        <div class="postit-src" id="quote-src"></div>
+      </div>
+      <div id="sticky-list"></div>
+      <div class="quick-add-row">
+        <input type="text" id="sticky-input" placeholder="Nota o frase propia..." onkeydown="if(event.key==='Enter')addSticky()">
+        <button onclick="addSticky()" class="quick-add-btn">+</button>
+      </div>
+      <div class="done-log" id="quote-count"></div>
+    </div>
+
+    <div class="panel ht-tasks" style="margin-bottom:0;">
+      <div class="panel-head-sm">
+        <h3 class="h3-sm">Tareas</h3>
+        <span class="head-counter" id="tasks-counter"></span>
+      </div>
+      <div id="quick-tasks-list"></div>
+      <div class="quick-add-row">
+        <input type="text" id="quick-task-input" placeholder="Nueva tarea..." onkeydown="if(event.key==='Enter')addQuickTask()">
+        <button onclick="addQuickTask()" class="quick-add-btn">+</button>
+      </div>
+      <div class="done-log" id="tasks-done-log"></div>
+    </div>
+  </div>
+
   <!-- IRON WEEK -->
   <div class="iron-week">
     <div class="iron-head">
@@ -1054,8 +1125,16 @@ input:focus,select:focus{outline:none;border-color:var(--accent)!important;box-s
   <!-- TIRA DE 7 DÍAS -->
   <div class="panel" style="padding:16px 18px;">
     <div class="panel-head-sm" style="margin-bottom:14px;">
-      <h3 class="h3-sm">Rendimiento · últimos 7 días</h3>
-      <span class="head-counter" id="perf-avg"></span>
+      <h3 class="h3-sm" id="perf-title">Rendimiento · últimos 7 días</h3>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="range-btns" id="perf-ranges">
+          <button class="range-btn" data-range="7">7d</button>
+          <button class="range-btn" data-range="14">14d</button>
+          <button class="range-btn" data-range="21">21d</button>
+          <button class="range-btn" data-range="30">30d</button>
+        </div>
+        <span class="head-counter" id="perf-avg"></span>
+      </div>
     </div>
     <div class="perf-strip" id="perf-strip"></div>
   </div>
@@ -1086,20 +1165,6 @@ input:focus,select:focus{outline:none;border-color:var(--accent)!important;box-s
           <span class="head-counter" id="habits-counter"></span>
         </div>
         <div id="resumen-habits" class="habits-compact"></div>
-      </div>
-
-      <!-- TAREAS -->
-      <div class="panel panel-compact">
-        <div class="panel-head-sm">
-          <h3 class="h3-sm">Tareas de hoy</h3>
-          <span class="head-counter" id="tasks-counter"></span>
-        </div>
-        <div id="quick-tasks-list"></div>
-        <div class="quick-add-row">
-          <input type="text" id="quick-task-input" placeholder="Nueva tarea..." onkeydown="if(event.key==='Enter')addQuickTask()">
-          <button onclick="addQuickTask()" class="quick-add-btn">+</button>
-        </div>
-        <div class="done-log" id="tasks-done-log"></div>
       </div>
 
       <!-- PIZARRA -->
@@ -1135,6 +1200,22 @@ input:focus,select:focus{outline:none;border-color:var(--accent)!important;box-s
           </div>
         </div>
         <div class="ring-habits" id="ring-habits-breakdown"></div>
+      </div>
+
+      <!-- ANILLO DE TAREAS: se reinicia cada lunes -->
+      <div class="ring-panel">
+        <div class="ring-title">Tareas · esta semana</div>
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 130 130">
+            <circle class="ring-track" cx="65" cy="65" r="50" stroke="var(--track-neutral)"/>
+            <circle class="ring-fill" id="ring-fill-tasks" cx="65" cy="65" r="50" stroke="var(--ring-exercise)"/>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-pct" id="ring-tasks-text">0</div>
+            <div class="ring-lbl" id="ring-tasks-lbl">de 15</div>
+          </div>
+        </div>
+        <div class="ring-habits" id="ring-tasks-foot"></div>
       </div>
 
       <!-- PRESUPUESTO -->
@@ -1961,8 +2042,9 @@ function dayScore(ds){
   state.habits.forEach(hh=>{total++;if(state.habitData[hh.id]&&state.habitData[hh.id][ds])pts++;});
   const mits=(state.metas&&state.metas["mit_"+ds])||[];
   mits.forEach(m=>{total++;if(m.done)pts++;});
-  const qt=state.quickTasks&&state.quickTasks[ds];
-  if(qt){ total+=qt.doneCount+qt.active.length; pts+=qt.doneCount; }
+  const meta=Math.max(1,Math.round(taskWeekGoal()/7));
+  const hechas=(state.taskDone&&state.taskDone[ds])||0;
+  total++; pts+=Math.min(hechas/meta,1);
   return total?pts/total:0;
 }
 
@@ -2008,11 +2090,22 @@ function renderBriefing(){
   if(fc)fc.textContent=mits.length?mits.filter(m=>m.done).length+"/"+mits.length:"";
 }
 
+function setPerfRange(r){ state.perfRange=r; saveState(); renderPerfStrip(); }
 function renderPerfStrip(){
   const box=document.getElementById("perf-strip"); if(!box)return;
+  const R=Number(state.perfRange||7);
+  box.className="perf-strip"+(R>7?" dense":"")+(R>14?" very-dense":"");
+  box.style.gridTemplateColumns="repeat("+R+",1fr)";
+  box.style.gap=R>14?"3px":(R>7?"5px":"7px");
+  const ttl=document.getElementById("perf-title");
+  if(ttl)ttl.textContent="Rendimiento \u00b7 \u00faltimos "+R+" d\u00edas";
+  document.querySelectorAll("#perf-ranges .range-btn").forEach(b=>{
+    b.classList.toggle("active", Number(b.dataset.range)===R);
+    if(!b.__wired){ b.__wired=1; b.addEventListener("click",()=>setPerfRange(Number(b.dataset.range))); }
+  });
   box.innerHTML="";
   let sum=0,n=0;
-  for(let i=6;i>=0;i--){
+  for(let i=R-1;i>=0;i--){
     const d=new Date(TODAY); d.setDate(d.getDate()-i);
     const ds=dateStr(d); const sc=dayScore(ds);
     const isT=ds===TODAY_STR;
@@ -2028,6 +2121,7 @@ function renderPerfStrip(){
   }
   const avg=document.getElementById("perf-avg");
   if(avg)avg.textContent=n?"Promedio "+Math.round(sum/n*100)+"%":"";
+  renderTasksRing();
 }
 
 function renderMiniBudget(){
@@ -4550,55 +4644,350 @@ function addWish(type){
   saveState(); n.value="";a.value=""; renderWishes();
 }
 
-/* ===== QUICK TASKS (desaparecen al marcar) ===== */
-function getQuickTasks(){
-  if(!state.quickTasks) state.quickTasks={};
-  if(!state.quickTasks[TODAY_STR]) state.quickTasks[TODAY_STR]={active:[],doneCount:0};
-  return state.quickTasks[TODAY_STR];
+/* ===== BIBLIOTECA DE FRASES =====
+   MARCO_AURELIO: pasajes de "Meditaciones" (dominio público), con su
+   referencia libro.sección para que puedas verificarlos.
+   MAXIMAS: aforismos de disciplina, sin atribución — no son de nadie. */
+const MARCO_AURELIO=[
+["Al amanecer, cuando te cueste levantarte, ten a mano este pensamiento: despierto para la tarea de un hombre.","V.1"],
+["Haz cada cosa de tu vida como si fuera la última.","II.5"],
+["No obres como si tuvieras diez mil años por delante. Mientras vivas, mientras puedas, sé bueno.","IV.17"],
+["Nadie pierde otra vida que la que vive, ni vive otra que la que pierde.","II.14"],
+["Lo que se interpone en el camino se convierte en el camino.","V.20"],
+["El obstáculo a la acción impulsa la acción.","V.20"],
+["Suprime el juicio y queda suprimido el «me han dañado». Suprime el «me han dañado» y queda suprimido el daño.","IV.7"],
+["Si te aflige algo externo, no es eso lo que te molesta, sino tu juicio sobre ello. Y borrarlo está en tu mano.","VIII.47"],
+["El alma se tiñe del color de sus pensamientos.","V.16"],
+["Haz pocas cosas si quieres estar sereno.","IV.24"],
+["En ninguna parte encuentra un hombre retiro más tranquilo que en su propia alma.","IV.3"],
+["Vive solo el presente, este instante fugaz. Lo demás o ya se vivió o es incierto.","III.10"],
+["No malgastes lo que te queda de vida en pensar sobre los demás.","III.4"],
+["La mejor manera de vengarte es no parecerte a quien te ofendió.","VI.6"],
+["Sé como el promontorio contra el cual rompen de continuo las olas: él permanece en pie y a su alrededor se adormecen las aguas.","IV.49"],
+["No discutas más sobre cómo debe ser un hombre bueno. Sélo.","X.16"],
+["Mira dentro. Dentro está la fuente del bien, y puede manar sin cesar si cavas sin cesar.","VII.59"],
+["Lo que no es útil al enjambre tampoco es útil a la abeja.","VI.54"],
+["No te vuelvas césar, no te tiñas de púrpura: eso suele pasar.","VI.30"],
+["El tiempo de la vida humana es un punto; su sustancia, fluyente; su percepción, turbia.","II.17"],
+["Al amanecer dite: hoy me encontraré con el entrometido, el ingrato, el insolente. Todo eso les ocurre por ignorar el bien y el mal.","II.1"],
+["Ninguno de ellos puede dañarme, porque nadie me implicará en lo feo.","II.1"],
+["Deja de dar vueltas. No vas a leer tus propias notas. Ve derecho al fin que te propusiste.","III.14"],
+["Arroja la opinión y estarás a salvo.","XII.25"],
+["¿Te han puesto un obstáculo? Entonces ejercita otra virtud: la paciencia.","V.20"],
+["Pronto lo habrás olvidado todo; pronto todos te habrán olvidado.","VII.21"],
+["Mira la velocidad del olvido de todo; el abismo del tiempo infinito a un lado y a otro.","IV.3"],
+["Todo lo que sucede, o lo soportas o no lo soportas. Si no lo soportas, deja de quejarte: te destruye y acaba contigo.","X.3"],
+["Acostúmbrate a no prestar atención a lo que otro dice; en la medida de lo posible, estate en la mente del que habla.","VI.53"],
+["¿Te ofendió alguien? Es asunto suyo: suyo es el carácter, suya la decisión.","V.25"],
+["Quita el «he sido perjudicado» y el perjuicio desaparece.","IV.7"],
+["Que tu principio rector permanezca inexpugnable: esa es la fortaleza del hombre.","VIII.48"],
+["Es ridículo no huir de la propia maldad, cosa posible, y huir de la ajena, cosa imposible.","VII.71"],
+["Lo que hace al hombre peor de lo que era, no puede hacer peor su vida.","IV.8"],
+["Nada le ocurre a nadie que no esté hecho por naturaleza para soportarlo.","V.18"],
+["Pregúntate en cada acción: ¿es esto necesario?","IV.24"],
+["No desprecies la muerte: acéptala de buen grado, porque también ella es una de las cosas que la naturaleza quiere.","IX.3"],
+["Donde se puede vivir, allí también se puede vivir bien.","V.16"],
+["Ama el oficio modesto que aprendiste y descansa en él.","IV.31"],
+["Nada hagas al azar, ni de otro modo que según la regla que perfecciona el arte.","IV.2"],
+["Lo que no hace peor al hombre tampoco hace peor su vida, ni lo daña por fuera ni por dentro.","IV.8"],
+["Borra la fantasía. Detén el impulso. Apaga el deseo. Mantén el dominio sobre ti.","IX.7"],
+["Toda cosa que hagas, hazla como si fuera la última de tu vida, libre de toda irreflexión.","II.5"],
+["La perfección del carácter consiste en pasar cada día como si fuera el último.","VII.69"],
+["Es poco el tiempo que te queda. Vive como en una montaña.","X.15"],
+["Pronto serás ceniza o esqueleto; un nombre, o ni siquiera un nombre.","V.33"],
+["¿Por qué te irrita la torpeza de los malos? Es imposible que no existan.","IX.42"],
+["Busca en tu interior. Dentro está la fuente del bien.","VII.59"],
+["No te avergüences de ser ayudado: tu misión es cumplir tu deber, como el soldado que escala la muralla.","VII.7"],
+["Si no puedes solo, que venga otro contigo.","VII.7"],
+["Nada que ocurra conforme a la naturaleza es malo.","II.17"],
+["Considera cuánto más te atormenta la ira por lo ocurrido que lo ocurrido mismo.","XI.18"],
+["La bondad es invencible, si es sincera y no una mueca.","XI.18"],
+["¿Qué puede hacerte el más insolente, si persistes en ser benévolo con él?","XI.18"],
+["Todo lo que ocurre, ocurre justamente. Si observas con atención, lo encontrarás así.","IV.10"],
+["No te disperses. Que cada impulso cumpla lo que la justicia pide.","IV.22"],
+["Que tu arte sea el de vivir bien: eso basta.","VII.61"],
+["El hombre vale lo que valen las cosas que persigue.","VII.3"],
+["Deja de ser arrastrado. Ya no tendrás tiempo de leer tus apuntes.","III.14"],
+["Mira hacia dentro. Que no se te escape ni la cualidad ni el valor de ninguna cosa.","VI.3"],
+["Acoge sin soberbia, suelta sin resistencia.","VIII.33"],
+["El que teme a la muerte, o teme la ausencia de sensación o teme otra sensación distinta.","VIII.58"],
+["La vida de cada uno es suficiente. Y la tuya está por terminar.","X.31"],
+["Barre tu imaginación diciéndote a menudo: ahora está en mi mano que no haya maldad en mi alma.","VIII.29"],
+["Cava dentro: dentro está la fuente del bien y siempre puede brotar, si siempre cavas.","VII.59"],
+["No actúes de mala gana, ni sin reflexión, ni sin examen, ni a tirones.","III.5"],
+["Si cumples lo que tienes delante siguiendo la recta razón, con firmeza y serenidad, serás feliz.","III.12"],
+["Nadie puede impedirte vivir según la razón de tu naturaleza.","VI.58"],
+["Alguien desprecia. Que él mire a lo suyo. Yo miraré a no hacer ni decir nada digno de desprecio.","XI.13"],
+["Deshazte de la sed de libros, para no morir refunfuñando.","II.3"],
+["Hazlo ahora. No mañana, no después.","XII.1"]
+];
+
+const MAXIMAS=[
+"La constancia no es intensidad. Es volver al día siguiente.",
+"El plan que no entra en el calendario es un deseo.",
+"Lo difícil no es empezar. Es empezar otra vez después de fallar.",
+"Nadie te va a pedir cuentas. Por eso tienes que pedírtelas tú.",
+"Haz lo aburrido con la misma seriedad que lo emocionante.",
+"Lo que no mides, lo estimas. Lo que estimas, lo inflas a tu favor.",
+"Dos horas de trabajo real valen más que doce de estar ocupado.",
+"La motivación llega tarde. Empieza sin ella.",
+"Si lo dejaste tres veces, el problema no es la tarea: es el tamaño.",
+"Divide hasta que la primera parte te dé pereza, no miedo.",
+"El cuerpo paga las deudas de la cabeza. Duerme.",
+"Un día perdido no justifica una semana perdida.",
+"No negocies contigo a las seis de la mañana. Decide la noche anterior.",
+"Lo urgente grita. Lo importante espera callado. Atiende al que calla.",
+"Tu versión de hace un año no habría creído dónde estás hoy.",
+"Hacer menos cosas, mejor hechas, es una estrategia, no una excusa.",
+"Si todo es prioridad, nada lo es.",
+"El dinero que no cuentas es el que desaparece.",
+"Gastar es fácil porque el costo llega después. Ese es todo el truco.",
+"Cada sol tiene que tener un trabajo asignado antes de que llegue.",
+"Deber dinero es trabajar gratis para otro.",
+"No compras cosas: compras horas de tu vida al precio de tu hora.",
+"La disciplina es acordarse de lo que quieres de verdad.",
+"Empieza antes de sentirte listo. Nunca te vas a sentir listo.",
+"El progreso invisible sigue siendo progreso.",
+"Lo que haces los días malos define el resultado, no lo que haces los buenos.",
+"Nadie construye nada en un día. Todos construyen algo en mil.",
+"Compararte con quien empezó antes es contarte una mentira.",
+"La recaída no borra el avance. Borrarlo es decisión tuya.",
+"Vuelve al plan sin castigarte. El castigo cuesta días.",
+"Tres cosas al día, terminadas, superan a veinte empezadas.",
+"Termina. Terminar es un músculo.",
+"El perfeccionismo es miedo con buena ropa.",
+"Entrega el ochenta por ciento hoy, no el cien por ciento nunca.",
+"Lo que postergas se vuelve más pesado, no más fácil.",
+"Haz primero lo que no quieres hacer.",
+"Si te toma menos de dos minutos, hazlo ahora.",
+"El orden de afuera calma el desorden de adentro.",
+"Tu entorno decide por ti cuando estás cansado. Arregla el entorno.",
+"Quita la fricción de lo bueno. Agrégale fricción a lo malo.",
+"La fuerza de voluntad se gasta. El sistema no.",
+"No dependas de tener ganas. Depende de tener hora.",
+"Lo que repites se vuelve carácter, te guste o no.",
+"Estás a un hábito de ser otra persona en un año.",
+"Hazlo mal, pero hazlo. Lo bueno llega corrigiendo.",
+"Cada entrenamiento cuenta, incluso el que hiciste sin ganas. Sobre todo ese.",
+"El cuerpo no distingue excusas buenas de excusas malas.",
+"Comer bien un día no sirve. Comer bien un mes cambia todo.",
+"La constancia aburrida gana a la intensidad heroica.",
+"Si no lo anotas, no pasó.",
+"Mide dos veces por semana, no dos veces al día.",
+"El descanso es parte del entrenamiento, no una pausa.",
+"Nadie ve el trabajo. Todos ven el resultado. Haz el trabajo.",
+"La reputación se construye en años y se gasta en minutos.",
+"Haz lo que dijiste que ibas a hacer. Eso es todo el carácter.",
+"Si te cuesta decir que no, estás diciendo que sí a lo que no quieres.",
+"Un «no» a tiempo salva un mes.",
+"El socio equivocado cuesta más caro que el error más caro.",
+"Separa la plata del negocio de la plata tuya. Siempre.",
+"Lo que no tiene cuenta propia, no tiene dueño.",
+"Antes de pedir prestado, calcula cuántos meses de tu vida cuesta.",
+"La deuda cara primero. Las matemáticas no tienen sentimientos.",
+"Ahorrar no es lo que sobra. Es lo que apartas antes.",
+"Invertir en ti rinde más que cualquier otra cosa, y nadie te lo puede quitar.",
+"Un día a la vez no es un cliché: es el único tamaño que se puede cargar.",
+"La vergüenza mira atrás. El trabajo mira adelante.",
+"El pasado no se arregla. Se compensa.",
+"No le debes explicaciones a nadie sobre tu ritmo de regreso.",
+"Las ganas de rendirte llegan justo antes de que empiece a funcionar.",
+"Aguanta un día más. Luego otro.",
+"Pide ayuda temprano, no cuando ya no haya nada que salvar.",
+"Hablar con alguien no es debilidad: es mantenimiento.",
+"Nadie se recupera solo. Los que lo logran tuvieron a alguien.",
+"Tu peor día ya pasó y aquí sigues.",
+"Lo que te pasó no es lo que eres.",
+"Haz hoy algo pequeño que tu yo de mañana te agradezca.",
+"La vida no premia la intención. Premia la entrega.",
+"Si el plan falló, cambia el plan, no la meta.",
+"Revisa los números una vez por semana. Los números no mienten, pero se olvidan.",
+"Escribe lo que quieres. Lo que no se escribe se negocia.",
+"Primero decide quién quieres ser. Luego pregunta qué haría esa persona hoy.",
+"Las metas dan dirección. Los hábitos dan avance.",
+"Celebrar lo pequeño no es conformarse: es reponer combustible.",
+"El silencio de la mañana vale más que la mejor hora de la noche.",
+"Apaga el teléfono una hora. Vas a descubrir cuánto rendías.",
+"La atención es tu capital. No la regales.",
+"Lo barato no es lo que cuesta poco: es lo que no tienes que reemplazar.",
+"No te midas por lo que falta. Mídete por lo que ya moviste.",
+"La claridad llega haciendo, no pensando.",
+"Si no sabes qué hacer, haz lo evidente.",
+"La duda se cura con una tarea terminada.",
+"Mejor un paso en la dirección correcta que una carrera en círculos.",
+"Todo lo que se puede automatizar debería estarlo.",
+"Lo que haces dos veces, escríbelo. Lo que haces diez, sistematízalo.",
+"Cierra ciclos. Lo abierto pesa aunque no lo mires.",
+"Sal del teléfono y entra a la vida. Lo de adentro es tuyo.",
+"No te mientas en los números. Es el único lugar donde mentirte sale caro de verdad.",
+"El objetivo no es no caer. Es levantarse más rápido cada vez."
+];
+
+/* ===== TAREAS PERSISTENTES =====
+   Viven hasta que las marques. No se borran al cambiar de dia. */
+function migrateTasks(){
+  if(!state.tasks){
+    state.tasks=[];
+    if(state.quickTasks){
+      Object.keys(state.quickTasks).sort().forEach(d=>{
+        const q=state.quickTasks[d]||{};
+        (q.active||[]).forEach(t=>{ if(!state.tasks.some(x=>x.text===t.text)) state.tasks.push({text:t.text,created:t.created||Date.now()}); });
+      });
+    }
+  }
+  if(!state.taskDone){
+    state.taskDone={};
+    if(state.quickTasks) Object.keys(state.quickTasks).forEach(d=>{
+      const n=(state.quickTasks[d]||{}).doneCount||0; if(n)state.taskDone[d]=n;
+    });
+  }
+  if(!state.notes)state.notes=[];
+  if(!state.quotes)state.quotes=[];
 }
+
+function taskWeekGoal(){ return Number(state.taskWeekGoal||15); }
+function mondayOf(d){ const x=new Date(d); const w=(x.getDay()+6)%7; x.setDate(x.getDate()-w); return x; }
+function tasksDoneThisWeek(){
+  const m=mondayOf(TODAY); let n=0;
+  for(let i=0;i<7;i++){ const d=new Date(m); d.setDate(m.getDate()+i); n+=(state.taskDone||{})[dateStr(d)]||0; }
+  return n;
+}
+function tasksDoneOn(ds){ return (state.taskDone||{})[ds]||0; }
+
 function renderQuickTasks(){
-  const qt=getQuickTasks();
+  migrateTasks();
   const list=document.getElementById("quick-tasks-list");
   const counter=document.getElementById("tasks-counter");
   const log=document.getElementById("tasks-done-log");
   if(!list)return;
   list.innerHTML="";
-  if(!qt.active.length){
-    list.innerHTML=`<div class="empty-note" style="padding:4px 0;">Sin tareas pendientes.</div>`;
+  if(!state.tasks.length){
+    list.innerHTML='<div class="empty-note" style="padding:4px 0;">Sin tareas pendientes.</div>';
   }else{
-    qt.active.forEach((t,i)=>{
+    state.tasks.forEach((t,i)=>{
       const div=document.createElement("div");
       div.className="qtask"; div.id="qtask_"+i;
-      div.innerHTML=`<div class="qtask-check" onclick="completeQuickTask(${i})"></div><div class="qtask-text">${t.text}</div><button class="icon-btn-text" onclick="removeQuickTask(${i})">✕</button>`;
+      div.innerHTML='<div class="qtask-check" onclick="completeQuickTask('+i+')"></div>'
+        +'<div class="qtask-text">'+t.text+'</div>'
+        +'<button class="icon-btn-text" onclick="removeQuickTask('+i+')" title="Borrar sin marcar">\u2715</button>';
       list.appendChild(div);
     });
   }
-  if(counter) counter.textContent = qt.active.length ? qt.active.length+" pendiente"+(qt.active.length>1?"s":"") : "";
-  if(log) log.textContent = qt.doneCount ? "✓ "+qt.doneCount+" completada"+(qt.doneCount>1?"s":"")+" hoy" : "";
+  const n=state.tasks.length;
+  if(counter) counter.textContent = n ? n+" pendiente"+(n>1?"s":"") : "";
+  const hoy=tasksDoneOn(TODAY_STR);
+  if(log) log.textContent = hoy ? "\u2713 "+hoy+" completada"+(hoy>1?"s":"")+" hoy" : "";
 }
 function addQuickTask(){
+  migrateTasks();
   const inp=document.getElementById("quick-task-input");
   const text=inp.value.trim(); if(!text)return;
-  getQuickTasks().active.push({text,created:Date.now()});
-  saveState(); inp.value=""; renderQuickTasks();
+  state.tasks.push({text,created:Date.now()});
+  saveState(); inp.value=""; renderQuickTasks(); renderTasksRing(); renderPerfStrip();
 }
 function completeQuickTask(i){
   const el=document.getElementById("qtask_"+i);
+  const fin=()=>{
+    migrateTasks();
+    state.tasks.splice(i,1);
+    state.taskDone[TODAY_STR]=(state.taskDone[TODAY_STR]||0)+1;
+    saveState(); renderQuickTasks(); renderTasksRing(); renderPerfStrip(); renderBriefing();
+  };
   if(el){
-    el.querySelector(".qtask-check").style.background="var(--accent)";
-    el.querySelector(".qtask-check").style.borderColor="var(--accent)";
-    el.querySelector(".qtask-check").textContent="✓";
-    setTimeout(()=>{el.classList.add("vanishing");},120);
-    setTimeout(()=>{
-      const qt=getQuickTasks();
-      qt.active.splice(i,1); qt.doneCount=(qt.doneCount||0)+1;
-      saveState(); renderQuickTasks();
-    },480);
-  }
+    const c=el.querySelector(".qtask-check");
+    c.style.background="var(--accent)"; c.style.borderColor="var(--accent)"; c.textContent="\u2713";
+    setTimeout(()=>el.classList.add("vanishing"),120);
+    setTimeout(fin,480);
+  }else fin();
 }
 function removeQuickTask(i){
-  getQuickTasks().active.splice(i,1); saveState(); renderQuickTasks();
+  migrateTasks();
+  state.tasks.splice(i,1); saveState(); renderQuickTasks(); renderTasksRing();
 }
+
+/* anillo de tareas: suma lunes a domingo y se reinicia solo */
+function renderTasksRing(){
+  const fill=document.getElementById("ring-fill-tasks"); if(!fill)return;
+  migrateTasks();
+  const done=tasksDoneThisWeek(), goal=taskWeekGoal();
+  const pct=Math.min(done/goal,1);
+  const C=2*Math.PI*50;
+  fill.style.strokeDasharray=C;
+  fill.style.strokeDashoffset=C*(1-pct);
+  fill.setAttribute("stroke", pct>=1?"var(--ring-exercise)":"var(--accent)");
+  const t=document.getElementById("ring-tasks-text"); if(t)t.textContent=done;
+  const l=document.getElementById("ring-tasks-lbl");
+  if(l){
+    l.textContent="de "+goal;
+    l.style.cursor="pointer"; l.title="Click para cambiar tu meta semanal";
+    l.onclick=()=>{const v=prompt("Cuantas tareas quieres cerrar por semana?",goal);const nn=parseInt(v,10);
+      if(nn>0&&nn<=200){state.taskWeekGoal=nn;saveState();renderTasksRing();renderPerfStrip();}};
+  }
+  const foot=document.getElementById("ring-tasks-foot");
+  if(foot){
+    const m=mondayOf(TODAY), ini=["L","M","X","J","V","S","D"];
+    foot.innerHTML=ini.map((ch,i)=>{
+      const d=new Date(m); d.setDate(m.getDate()+i);
+      const ds=dateStr(d), n=tasksDoneOn(ds), fut=ds>TODAY_STR;
+      return '<div class="ring-habit-row" style="opacity:'+(fut?.35:1)+'">'
+        +'<div class="ring-habit-dot" style="background:'+(n?"var(--ring-exercise)":"var(--surface-3)")+'"></div>'
+        +'<div class="ring-habit-name"'+(ds===TODAY_STR?' style="color:var(--ink);font-weight:600"':'')+'>'+ch+'</div>'
+        +'<div class="ring-habit-val">'+(n||"\u2014")+'</div></div>';
+    }).join("");
+  }
+}
+
+/* ===== FRASE DEL DIA ===== */
+function quoteLibrary(){
+  migrateTasks();
+  const lib=MARCO_AURELIO.map(q=>({t:q[0],s:"Marco Aurelio \u00b7 Meditaciones "+q[1]}))
+    .concat(MAXIMAS.map(t=>({t,s:""})))
+    .concat((state.quotes||[]).map(q=>({t:q.text,s:q.src||"tuya"})));
+  return lib;
+}
+function daysSinceEpoch(){ return Math.floor(parseDate(TODAY_STR).getTime()/86400000); }
+function renderQuote(){
+  const box=document.getElementById("quote-text"); if(!box)return;
+  const lib=quoteLibrary(); if(!lib.length)return;
+  if(state.quoteOffset===undefined)state.quoteOffset=0;
+  const q=lib[(daysSinceEpoch()+state.quoteOffset)%lib.length];
+  box.textContent="\u201c"+q.t+"\u201d";
+  const s=document.getElementById("quote-src"); if(s)s.textContent=q.s;
+  const c=document.getElementById("quote-count");
+  if(c)c.textContent=lib.length+" frases \u00b7 "+(state.quotes||[]).length+" tuyas";
+}
+function nextQuote(){
+  state.quoteOffset=(Number(state.quoteOffset)||0)+1;
+  saveState(); renderQuote();
+}
+
+/* ===== NOTAS FIJAS (solo t\u00fa las borras) ===== */
+function renderStickies(){
+  migrateTasks();
+  const box=document.getElementById("sticky-list"); if(!box)return;
+  box.innerHTML=(state.notes||[]).map((n,i)=>
+    '<div class="sticky">'+n.text.replace(/</g,"&lt;")
+    +'<button class="sticky-del" onclick="removeSticky('+i+')" title="Borrar">\u2715</button></div>').join("");
+}
+function addSticky(){
+  migrateTasks();
+  const inp=document.getElementById("sticky-input");
+  const text=inp.value.trim(); if(!text)return;
+  state.notes.push({text,created:Date.now()});
+  saveState(); inp.value=""; renderStickies();
+}
+function removeSticky(i){
+  migrateTasks();
+  if(!confirm("\u00bfBorrar esta nota?"))return;
+  state.notes.splice(i,1); saveState(); renderStickies();
+}
+function addQuoteToLibrary(text){
+  migrateTasks();
+  state.quotes.push({text,src:"tuya"}); saveState(); renderQuote();
+}
+
+/* ===== QUICK TASKS (reemplazadas arriba) ===== */
+
 
 /* ===== IDEA BOARD ===== */
 let currentNoteColor="yellow";
@@ -5085,7 +5474,7 @@ function migrateOldGoals() {
 
 /* ===== RENDER ALL ===== */
 function renderAll(){
-  const steps=[["renderFinanzas",renderFinanzas],["renderDeudas",renderDeudas],["renderHabits",renderHabits],["renderMetas",renderMetas],["renderMiniCal",renderMiniCal],["updateDatePill",updateDatePill],["renderCatChips",renderCatChips],["renderQuickTasks",renderQuickTasks],["renderIdeas",renderIdeas],["updateHabitsCounter",updateHabitsCounter],["renderBudget",renderBudget],["renderAvalanche",renderAvalanche],["renderDiary",renderDiary],["renderSplit",renderSplit],["renderReceivables",renderReceivables],["renderCapQuick",renderCapQuick],["renderAccounts",renderAccounts],["renderSavings",renderSavings],["renderBriefing",renderBriefing],["renderPerfStrip",renderPerfStrip],["renderMiniBudget",renderMiniBudget],["renderMiniDue",renderMiniDue],["renderBurn",renderBurn],["renderIronWeek",renderIronWeek]];
+  const steps=[["renderFinanzas",renderFinanzas],["renderDeudas",renderDeudas],["renderHabits",renderHabits],["renderMetas",renderMetas],["renderMiniCal",renderMiniCal],["updateDatePill",updateDatePill],["renderCatChips",renderCatChips],["renderQuickTasks",renderQuickTasks],["renderIdeas",renderIdeas],["updateHabitsCounter",updateHabitsCounter],["renderBudget",renderBudget],["renderAvalanche",renderAvalanche],["renderDiary",renderDiary],["renderSplit",renderSplit],["renderReceivables",renderReceivables],["renderCapQuick",renderCapQuick],["renderAccounts",renderAccounts],["renderSavings",renderSavings],["renderBriefing",renderBriefing],["renderPerfStrip",renderPerfStrip],["renderMiniBudget",renderMiniBudget],["renderMiniDue",renderMiniDue],["renderBurn",renderBurn],["renderIronWeek",renderIronWeek],["renderTasksRing",renderTasksRing],["renderQuote",renderQuote],["renderStickies",renderStickies]];
   steps.forEach(([n,fn])=>{try{fn();}catch(e){console.warn('render fallo:',n,e.message);}});
 }
 
